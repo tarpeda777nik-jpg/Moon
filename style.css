@@ -121,3 +121,18 @@ input:focus{box-shadow:inset 0 5px 12px rgba(0,0,0,.75),0 0 0 2px var(--ac)}
   border-radius: 8px;
   word-break: break-word;
 }
+.cin-player:fullscreen,
+.cin-player:fullscreen > div,
+.cin-player:fullscreen > div > div:first-child {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+.cin-player:fullscreen iframe,
+.cin-player:fullscreen video,
+.cin-player:fullscreen #yt-box {
+  width: 100% !important;
+  height: calc(100vh - 38px) !important;
+}
