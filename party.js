@@ -1,6 +1,7 @@
 let db = null, myId = st.l('uid') || '', curRoom = null, dmWith = null, dmRef = null;
-let locStr = null, peers = {}, rRef = null, muted = false, friends = {}, onlineMap = {};
+let locStr = null, peers = {}, rRef = null, muted = false, friends = {}, onlineMap = {}, usersCache = {};
 let ringAud = new Audio('call.mp3'), ringTimer = null, ringCount = 0, activeCall = null;
+let gainNodes = {}, peerVols = {};
 
 function loadJs(u) {
   return new Promise(r => { let s = document.createElement('script'); s.src = u; s.onload = r; document.head.appendChild(s); });
@@ -30,6 +31,7 @@ async function initNet() {
   let r = db.ref('online/' + myId);
   r.set(true); r.onDisconnect().remove();
 
+  db.ref('users').on('value', s => { usersCache = s.val() || {}; renderFriends(); });
   db.ref('online').on('value', s => { onlineMap = s.val() || {}; renderFriends(); });
   db.ref('friends/' + myId).on('value', s => { friends = s.val() || {}; renderFriends(); });
   db.ref('notifs/' + myId).on('value', s => renderNotifs(s.val() || {}));
@@ -42,7 +44,7 @@ async function initNet() {
 
 function saveProfileNet() {
   if (!db || !myId) return;
-  db.ref('users/' + myId).set({ n: st.l('nk') || 'Путник', id: myId });
+  db.ref('users/' + myId).set({ n: st.l('nk') || 'Путник', id: myId, av: st.l('av') || '' });
 }
 
 async function searchPlayer() {
@@ -52,15 +54,15 @@ async function searchPlayer() {
   let snap = await db.ref('users/' + q).once('value');
   let u = snap.val();
   if (!u) { box.innerHTML = '<span style="font-size:8px;color:#ff6b6b">* Игрок не найден</span>'; return; }
-  box.innerHTML = `<div class="friend-item" style="margin-top:8px"><span>${u.n} (#${u.id})</span><button class="btn b-grn" onclick="sendFriendReq('${u.id}')">+ В ДРУЗЬЯ</button></div>`;
+  let avHtml = u.av ? `<img src="${u.av}">` : '🌙';
+  box.innerHTML = `<div class="friend-item" style="margin-top:8px"><span style="display:flex;align-items:center;gap:8px"><span class="mini-av">${avHtml}</span>${u.n}</span><button class="btn b-grn" onclick="sendFriendReq('${u.id}')">+ В ДРУЗЬЯ</button></div>`;
 }
 
 function sendFriendReq(toId) {
-  db.ref('notifs/' + toId + '/fr_' + myId).set({
-    type: 'friend', from: myId, nick: st.l('nk') || 'Путник'
-  });
-  tp('* Запрос в друзья отправлен игроку #' + toId);
+  db.ref('notifs/' + toId + '/fr_' + myId).set({ type: 'friend', from: myId, nick: st.l('nk') || 'Путник' });
+  tp('* Запрос отправлен!');
 }
+
 function renderNotifs(data) {
   let list = Object.entries(data), b = document.getElementById('notif-badge');
   b.style.display = list.length ? 'inline-block' : 'none';
@@ -70,7 +72,7 @@ function renderNotifs(data) {
   list.forEach(([k, v]) => {
     let d = document.createElement('div'); d.className = 'notif-item';
     if (v.type === 'friend') {
-      d.innerHTML = `<span>☺ Игрок <b>${v.nick}</b> (#${v.from}) хочет добавить вас в друзья!</span>
+      d.innerHTML = `<span>☺ Игрок <b>${v.nick}</b> хочет добавить вас в друзья!</span>
       <div><button class="btn b-grn" onclick="acceptFriend('${k}','${v.from}','${v.nick}')">✔ ПРИНЯТЬ</button>
       <button class="btn b-red" onclick="delNotif('${k}')">✖</button></div>`;
     } else if (v.type === 'party') {
@@ -87,21 +89,21 @@ function delNotif(k) { db.ref('notifs/' + myId + '/' + k).remove(); }
 async function acceptFriend(k, fid, fnick) {
   await db.ref('friends/' + myId + '/' + fid).set({ id: fid, n: fnick });
   await db.ref('friends/' + fid + '/' + myId).set({ id: myId, n: st.l('nk') || 'Путник' });
-  delNotif(k); tp('* Теперь вы друзья с ' + fnick + '!');
+  delNotif(k); tp('* Теперь вы друзья!');
 }
 
 function acceptParty(k, rm) { delNotif(k); tab('friends', '* Подключаемся к пати...'); joinRoom(rm); }
-
 function renderFriends() {
   let box = document.getElementById('friends-list'); box.innerHTML = '';
   let arr = Object.values(friends);
   if (!arr.length) { box.innerHTML = '<p style="font-size:8px;color:#9aa3bd">* Добавь друга по ID выше.</p>'; return; }
   arr.forEach(f => {
-    let on = !!onlineMap[f.id];
+    let u = usersCache[f.id] || f, on = !!onlineMap[f.id];
+    let avHtml = u.av ? `<img src="${u.av}">` : '🌙';
     let d = document.createElement('div');
     d.className = 'friend-item' + (dmWith === f.id ? ' active' : '');
-    d.innerHTML = `<span><span class="dot ${on ? 'on' : ''}"></span>${f.n} (#${f.id})</span>`;
-    d.onclick = () => openChat(f.id, f.n);
+    d.innerHTML = `<span style="display:flex;align-items:center;gap:8px"><span class="mini-av">${avHtml}</span><span class="dot ${on ? 'on' : ''}"></span>${u.n}</span>`;
+    d.onclick = () => openChat(f.id, u.n);
     box.appendChild(d);
   });
 }
@@ -110,7 +112,8 @@ function openChat(fid, fnick) {
   dmWith = fid; renderFriends();
   document.getElementById('empty-chat').style.display = 'none';
   document.getElementById('active-chat').style.display = 'flex';
-  document.getElementById('chat-peer-name').innerText = fnick + ' (#' + fid + ')';
+  let u = usersCache[fid] || { n: fnick };
+  document.getElementById('chat-peer-name').innerText = u.n;
   if (dmRef) dmRef.off();
   let key = [myId, fid].sort().join('_');
   dmRef = db.ref('chats/' + key);
@@ -138,15 +141,28 @@ function callFriend() {
   tp('* Звоним другу...');
 }
 
-function inviteToParty() {
-  if (!dmWith || !curRoom) { tp('* Сначала начни звонок или создай пати!'); return; }
-  db.ref('notifs/' + dmWith + '/pt_' + myId).set({ type: 'party', nick: st.l('nk') || 'Путник', room: curRoom });
-  tp('* Приглашение в пати отправлено!');
+function toggleInviteDrawer() {
+  let dr = document.getElementById('invite-drawer');
+  if (dr.style.display === 'flex') { dr.style.display = 'none'; return; }
+  dr.innerHTML = '';
+  let arr = Object.values(friends);
+  if (!arr.length) { dr.innerHTML = '<span style="font-size:8px;color:#9aa3bd">* У тебя пока нет других друзей.</span>'; }
+  arr.forEach(f => {
+    let u = usersCache[f.id] || f;
+    let b = document.createElement('button'); b.className = 'btn b-grn';
+    b.innerText = '+ ' + u.n;
+    b.onclick = () => {
+      db.ref('notifs/' + f.id + '/pt_' + myId).set({ type: 'party', nick: st.l('nk') || 'Путник', room: curRoom });
+      tp('* Приглашение отправлено: ' + u.n);
+    };
+    dr.appendChild(b);
+  });
+  dr.style.display = 'flex';
 }
 
 function startRinging(c) {
   activeCall = c; ringCount = 0;
-  document.getElementById('ring-text').innerText = '📞 Входящий звонок от ' + c.nick + ' (#' + c.from + ')!';
+  document.getElementById('ring-text').innerText = '📞 Входящий звонок от ' + c.nick + '!';
   document.getElementById('ring-toast').style.display = 'block';
   const playOnce = () => {
     if (!activeCall) return;
@@ -168,25 +184,31 @@ function answerCall() {
 }
 
 function declineCall() { db.ref('calls/' + myId).remove(); stopRinging(); }
+
 async function joinRoom(rm) {
   if (curRoom) leaveVoice();
   try { locStr = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { locStr = null; }
   curRoom = rm;
-  document.getElementById('call-banner').style.display = 'flex';
+  document.getElementById('cloud-stage').style.display = 'flex';
   document.getElementById('b-mute').style.display = locStr ? 'inline-block' : 'none';
   rRef = db.ref('priv_rooms/' + rm);
   let me = rRef.child('m/' + myId);
   me.set({ n: st.l('nk') || 'Путник', id: myId }); me.onDisconnect().remove();
   rRef.child('s/' + myId).onDisconnect().remove();
   rRef.child('m').on('value', s => {
-    let ms = s.val() || {}, names = [];
+    let ms = s.val() || {}, box = document.getElementById('cloud-members'); box.innerHTML = '';
     Object.entries(ms).forEach(([id, m]) => {
-      names.push(m.n);
+      let u = usersCache[id] || m, avHtml = u.av ? `<img src="${u.av}">` : '🌙';
+      let card = document.createElement('div'); card.className = 'cloud-user';
+      let volHtml = id === myId ? '<span style="font-size:8px;color:#50fa7b">🎙 ЭТО ТЫ</span>' :
+        `<div class="vol-wrap"><span>ГРОМКОСТЬ: <b id="vtxt_${id}">${peerVols[id] ?? 100}%</b></span>
+        <input type="range" class="vol-slider" min="0" max="200" value="${peerVols[id] ?? 100}" oninput="setPeerVol('${id}',this.value)"></div>`;
+      card.innerHTML = `<div class="cloud-av">${avHtml}</div><div class="cloud-nick">${u.n}</div>${volHtml}`;
+      box.appendChild(card);
       if (id !== myId && !peers[id] && myId > id) callP(id);
     });
-    document.getElementById('call-members-txt').innerText = '🔊 В звонке: ' + names.join(', ');
     Object.keys(peers).forEach(id => {
-      if (!ms[id]) { peers[id].close(); delete peers[id]; let a = document.getElementById('a_' + id); if (a) a.remove(); }
+      if (!ms[id]) { peers[id].close(); delete peers[id]; delete gainNodes[id]; }
     });
   });
   rRef.child('s/' + myId).on('child_added', async s => {
@@ -203,16 +225,26 @@ async function joinRoom(rm) {
   });
 }
 
+function setPeerVol(id, val) {
+  peerVols[id] = val;
+  let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
+  (gainNodes[id] || []).forEach(g => g.gain.value = val / 100);
+}
+
 function mkP(id) {
   let pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.' + 'com:19302' }] });
-  peers[id] = pc;
+  peers[id] = pc; gainNodes[id] = [];
   if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
   if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
   pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
   pc.ontrack = e => {
-    let a = document.getElementById('a_' + id + '_' + e.track.id);
-    if (!a) { a = document.createElement('audio'); a.id = 'a_' + id + '_' + e.track.id; a.autoplay = true; document.getElementById('rem-aud').appendChild(a); }
-    a.srcObject = e.streams[0];
+    if (ctx.state === 'suspended') ctx.resume();
+    let src = ctx.createMediaStreamSource(e.streams[0]);
+    let gn = ctx.createGain();
+    gn.gain.value = (peerVols[id] ?? 100) / 100;
+    src.connect(gn); gn.connect(ctx.destination);
+    gainNodes[id].push(gn);
+    let a = new Audio(); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
   };
   return pc;
 }
@@ -232,9 +264,10 @@ function toggleMute() {
 function leaveVoice() {
   if (dmWith) db.ref('calls/' + dmWith).remove();
   if (rRef) { rRef.child('m/' + myId).remove(); rRef.child('s/' + myId).off(); rRef.child('m').off(); rRef = null; }
-  Object.values(peers).forEach(p => p.close()); peers = {};
+  Object.values(peers).forEach(p => p.close()); peers = {}; gainNodes = {};
   if (locStr) { locStr.getTracks().forEach(t => t.stop()); locStr = null; }
-  curRoom = null; document.getElementById('rem-aud').innerHTML = '';
-  document.getElementById('call-banner').style.display = 'none';
+  curRoom = null; document.getElementById('cloud-members').innerHTML = '';
+  document.getElementById('cloud-stage').style.display = 'none';
+  document.getElementById('invite-drawer').style.display = 'none';
   tp('* Звонок завершён.');
 }
