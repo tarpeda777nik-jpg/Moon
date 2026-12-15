@@ -96,8 +96,13 @@
         <div>
           <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:10px">Путник</div>
           <div class="id-badge">ID: <span id="my-id-show">...</span></div>
-          <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
-  <input id="login-uid" placeholder="ID акка (напр. 00001)" style="width:150px;margin:0">
+        <div style="margin-top:10px">
+  <input id="my-pass-inp" type="password" placeholder="Задать пароль акка..." style="width:190px;margin:0">
+  <button class="btn" onclick="saveAccPass()">СОХРАНИТЬ</button>
+</div>
+<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+  <input id="login-uid" placeholder="ID (00001)" style="width:105px;margin:0">
+  <input id="login-pass" type="password" placeholder="Пароль" style="width:120px;margin:0">
   <button class="btn b-grn" onclick="switchAccount()">ВОЙТИ</button>
 </div>
         </div>
