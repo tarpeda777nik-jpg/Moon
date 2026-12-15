@@ -139,8 +139,11 @@ function renderNotifs(data) {
 
 function delNotif(k) { db.ref('notifs/' + myId + '/' + k).remove(); }
 
+let cinOwner = null;
+
 function createCinema() {
   let code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  db.ref('cinema/' + code + '/owner').set(myId);
   openCinema(code);
 }
 
@@ -159,11 +162,44 @@ function acceptCinema(k, code) {
 function openCinema(code) {
   if (cinRef) leaveCinema(true);
   cinCode = code;
+  cinOwner = null;
   document.getElementById('cin-lobby').style.display = 'none';
   document.getElementById('cin-room').style.display = 'block';
   document.getElementById('cin-room-id').innerText = '#' + code;
 
   cinRef = db.ref('cinema/' + code);
+
+  let me = cinRef.child('members/' + myId);
+  me.set({ id: myId, n: st.l('nk') || 'Путник' });
+  me.onDisconnect().remove();
+
+  cinRef.child('owner').on('value', s => {
+    cinOwner = s.val();
+    if (!cinOwner) {
+      cinRef.child('owner').set(myId);
+      cinOwner = myId;
+    }
+    let isOwner = (cinOwner === myId);
+    let urlBar = document.getElementById('cin-url-bar');
+    if (urlBar) urlBar.style.display = isOwner ? 'flex' : 'none';
+    if (curVidUrl) renderCinemaPlayer(curVidUrl);
+  });
+
+  cinRef.child('members').on('value', s => {
+    let ms = s.val() || {};
+    let box = document.getElementById('cin-members');
+    if (!box) return;
+    box.innerHTML = '<span style="font-size:8px;color:#9aa3bd">В ЗАЛЕ:</span>';
+    Object.entries(ms).forEach(([id, m]) => {
+      let u = usersCache[id] || m;
+      let avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
+      let crown = (id === cinOwner) ? ' 👑' : '';
+      let tag = document.createElement('span');
+      tag.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.07);padding:4px 8px;border-radius:8px;font-size:9px';
+      tag.innerHTML = '<span class="mini-av">' + avHtml + '</span>' + u.n + crown;
+      box.appendChild(tag);
+    });
+  });
 
   cinRef.child('state').on('value', s => {
     let stData = s.val();
@@ -173,7 +209,7 @@ function openCinema(code) {
       renderCinemaPlayer(stData.url);
     }
     let v = document.getElementById('cin-vid');
-    if (v && stData.by !== myId) {
+    if (v && cinOwner !== myId) {
       cinSyncLock = true;
       if (Math.abs(v.currentTime - (stData.time || 0)) > 1.5) v.currentTime = stData.time || 0;
       if (stData.paused) v.pause(); else v.play().catch(() => {});
@@ -196,11 +232,15 @@ function openCinema(code) {
 
 function leaveCinema(silent) {
   if (cinRef) {
+    cinRef.child('members/' + myId).remove();
+    cinRef.child('members').off();
+    cinRef.child('owner').off();
     cinRef.child('state').off();
     cinRef.child('chat').off();
     cinRef = null;
   }
   cinCode = null;
+  cinOwner = null;
   curVidUrl = '';
   document.getElementById('cin-screen').innerHTML = '<p style="font-size:9px;color:#9aa3bd;margin:auto">* Вставь ссылку на видео сверху, чтобы начать просмотр.</p>';
   document.getElementById('cin-invite-box').style.display = 'none';
@@ -210,6 +250,7 @@ function leaveCinema(silent) {
 }
 
 function setCinemaVideo() {
+  if (cinOwner !== myId) return tp('* Только создатель зала может менять видео!');
   let url = document.getElementById('cin-url').value.trim();
   if (!url || !cinRef) return;
   cinRef.child('state').set({ url: url, time: 0, paused: false, by: myId, ts: Date.now() });
@@ -231,26 +272,40 @@ function parseVideoEmbed(url) {
 function renderCinemaPlayer(url) {
   let box = document.getElementById('cin-screen');
   let p = parseVideoEmbed(url);
+  let isOwner = (cinOwner === myId);
   if (p.type === 'iframe') {
     box.innerHTML = '<iframe src="' + p.src + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>';
   } else {
-    box.innerHTML = '<video id="cin-vid" src="' + p.src + '" controls autoplay playsinline></video>';
+    box.innerHTML =
+      '<div style="width:100%;display:flex;flex-direction:column">' +
+        '<video id="cin-vid" src="' + p.src + '" ' + (isOwner ? 'controls' : '') + ' autoplay playsinline></video>' +
+        (!isOwner ? '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d101b;font-size:9px">' +
+          '<span>👑 Управляет создатель зала</span>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<span>🔊 <input type="range" min="0" max="1" step="0.05" value="1" style="width:90px" oninput="document.getElementById(\'cin-vid\').volume=this.value"></span>' +
+            '<button class="btn" onclick="document.getElementById(\'cin-vid\').requestFullscreen()">⛶</button>' +
+          '</div>' +
+        '</div>' : '') +
+      '</div>';
     let v = document.getElementById('cin-vid');
-    const pushSync = () => {
-      if (cinSyncLock || !cinRef) return;
-cinRef.child('state').update({ time: v.currentTime, paused: v.paused, by: myId, ts: Date.now() });
-};
-v.onplay = pushSync;
-v.onpause = pushSync;
-v.onseeked = pushSync;
+    if (isOwner) {
+      const pushSync = () => {
+        if (cinSyncLock || !cinRef) return;
+        cinRef.child('state').update({ time: v.currentTime, paused: v.paused, by: myId, ts: Date.now() });
+      };
+      v.onplay = pushSync;
+      v.onpause = pushSync;
+      v.onseeked = pushSync;
+    }
+  }
 }
-}
+
 function sendCinemaChat() {
-let inp = document.getElementById('cin-chat-inp');
-let t = inp.value.trim();
-if (!t || !cinRef) return;
-inp.value = '';
-cinRef.child('chat').push({ n: st.l('nk') || 'Путник', t: t });
+  let inp = document.getElementById('cin-chat-inp');
+  let t = inp.value.trim();
+  if (!t || !cinRef) return;
+  inp.value = '';
+  cinRef.child('chat').push({ n: st.l('nk') || 'Путник', t: t });
 }
 async function saveAccPass() {
 let p = document.getElementById('my-pass-inp').value.trim();
