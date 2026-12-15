@@ -278,13 +278,13 @@ function mkP(id) {
     if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() });
   };
 
-   pc.ontrack = e => {
-    let stream = e.streams[0];
-    if (!stream) return;
-    let a = document.getElementById('aud_' + id);
+    pc.ontrack = e => {
+    let stream = e.streams[0] || new MediaStream([e.track]);
+    let aid = 'aud_' + id + '_' + stream.id;
+    let a = document.getElementById(aid);
     if (!a) {
       a = document.createElement('audio');
-      a.id = 'aud_' + id;
+      a.id = aid;
       a.autoplay = true;
       a.playsInline = true;
       document.body.appendChild(a);
@@ -292,7 +292,11 @@ function mkP(id) {
     if (a.srcObject !== stream) {
       a.srcObject = stream;
       a.volume = Math.min(1, (peerVols[id] ?? 100) / 100);
-      setTimeout(() => a.play().catch(() => {}), 150);
+      const tryPlay = () => a.play().catch(() => {
+        document.addEventListener('touchstart', () => a.play(), { once: true });
+        document.addEventListener('click', () => a.play(), { once: true });
+      });
+      setTimeout(tryPlay, 100);
     }
   };
   return pc;
