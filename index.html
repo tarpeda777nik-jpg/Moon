@@ -1,196 +1,166 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MOON</title>
 <link href="https://googleapis.com" rel="stylesheet">
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
 <style>
-:root{--ac:#a8b2d1;--bg:#0b0c10;--bg-br:100%;--ui-br:100%}
-*{box-sizing:border-box}
+:root{--ac:#a8b2d1;--bg:#0b0c10;--bg-br:100%;--ui-br:100%}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#050608;color:#fff;font-family:'Press Start 2P',monospace;overflow-x:hidden;user-select:none}
-#bg-layer{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(2px 2px at 15% 25%,#fff,transparent),radial-gradient(2px 2px at 45% 75%,var(--ac),transparent),radial-gradient(1.5px 1.5px at 75% 20%,#fff,transparent),radial-gradient(2px 2px at 85% 65%,var(--ac),transparent);background-size:400px 400px;filter:brightness(var(--bg-br));animation:bgDrift 25s linear infinite;z-index:0;transition:background-color .3s}
+#bg-layer{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(2px 2px at 15% 25%,#fff,transparent),radial-gradient(2px 2px at 45% 75%,var(--ac),transparent),radial-gradient(1.5px 1.5px at 75% 20%,#fff,transparent),radial-gradient(2px 2px at 85% 65%,var(--ac),transparent);background-size:400px 400px;filter:brightness(var(--bg-br));animation:bgDrift 25s linear infinite;z-index:0}
 @keyframes bgDrift{0%{background-position:0 0}100%{background-position:400px 400px}}
 @keyframes floatMoon{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
-@keyframes popIn{0%{opacity:0;transform:scale(.95) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
-@keyframes pulseGlow{0%,100%{box-shadow:0 0 12px rgba(168,178,209,.15)}50%{box-shadow:0 0 24px rgba(168,178,209,.35)}}
+@keyframes popIn{0%{opacity:0;transform:scale(.95)}100%{opacity:1;transform:scale(1)}}
 #ui-layer{position:relative;z-index:1;padding:20px;filter:brightness(var(--ui-br))}
 button,input{font-family:'Press Start 2P',monospace}
-.box{max-width:520px;margin:50px auto;background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:28px;text-align:center;animation:popIn .45s ease,pulseGlow 4s infinite}
-input[type=password],input[type=text]{width:88%;padding:14px;margin:14px 0;border:3px solid var(--ac);background:#07080a;color:#fff;font-size:12px;text-align:center;outline:none}
-.btn{background:#0a0b0f;color:#fff;border:3px solid var(--ac);padding:12px 16px;font-size:10px;cursor:pointer;margin:5px;transition:.15s}
-.btn:hover{background:var(--ac);color:#0a0b0f;transform:translateY(-2px)}
-.btn:active{transform:scale(.95)}
-#app{display:none;max-width:860px;margin:0 auto;animation:popIn .5s ease}
-.navbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:14px 20px;margin-bottom:20px;animation:pulseGlow 4s infinite}
-.brand{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--ac)}
-.moon-ico{display:inline-block;font-size:24px;animation:floatMoon 3.5s ease-in-out infinite}
-.nav-tabs{display:flex;gap:8px;flex-wrap:wrap}
-.ut-dialog{background:#000;border:4px solid #fff;padding:20px;margin-bottom:24px;text-align:left;font-size:11px;line-height:1.9;min-height:76px;display:flex;align-items:center;gap:14px}
-.soul{color:#ff0000;font-size:16px;animation:floatMoon 1.5s infinite}
-.tab-page{display:none;animation:popIn .35s ease}
-.tab-page.active{display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
-.tile{background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:28px 20px;text-align:center;cursor:pointer;transition:.2s}
-.tile:hover{transform:translateY(-6px);box-shadow:0 0 22px var(--ac)}
-.tile-ico{font-size:38px;margin-bottom:16px;display:inline-block;animation:floatMoon 3s infinite}
-.tile h3{font-size:13px;color:var(--ac);margin:0 0 10px}
-.tile p{font-size:9px;color:#9aa0b4;line-height:1.6;margin:0}
-.avatar-box{width:96px;height:96px;margin:0 auto 16px;border:4px solid var(--ac);background:#14161f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:36px}
+.box{max-width:520px;margin:40px auto;background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:24px;text-align:center;animation:popIn .4s ease}
+input[type=password],input[type=text]{width:88%;padding:12px;margin:12px 0;border:3px solid var(--ac);background:#07080a;color:#fff;font-size:11px;text-align:center;outline:none}
+.btn{background:#0a0b0f;color:#fff;border:3px solid var(--ac);padding:10px 14px;font-size:10px;cursor:pointer;margin:4px;transition:.15s}
+.btn:hover{background:var(--ac);color:#0a0b0f}
+.b-grn{border-color:#50fa7b;color:#50fa7b}.b-red{border-color:#ff5555;color:#ff5555}.b-org{border-color:#ff8c00;color:#ff8c00}
+#app{display:none;max-width:860px;margin:0 auto}
+.navbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:12px 18px;margin-bottom:18px}
+.moon-ico{display:inline-block;animation:floatMoon 3.5s ease-in-out infinite}
+.ut-dialog{background:#000;border:4px solid #fff;padding:16px;margin-bottom:20px;text-align:left;font-size:11px;line-height:1.8;min-height:68px;display:flex;align-items:center;gap:12px}
+.tab-page{display:none}.tab-page.active{display:block;animation:popIn .3s ease}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.tile{background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:24px 16px;text-align:center;cursor:pointer}
+.tile:hover{transform:translateY(-4px);box-shadow:0 0 18px var(--ac)}
+.avatar-box{width:90px;height:90px;margin:0 auto 14px;border:4px solid var(--ac);background:#14161f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:32px}
 .avatar-box img{width:100%;height:100%;object-fit:cover}
-.pad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:15px}
-.pad-btn{background:#11131a;border:3px solid var(--ac);color:#fff;padding:20px 10px;font-size:10px;cursor:pointer;transition:.15s}
-.pad-btn:hover{background:var(--ac);color:#000;transform:scale(1.03)}
-.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;text-align:left}
-.set-card{background:rgba(10,11,15,.95);border:3px solid var(--ac);padding:18px;font-size:10px;line-height:1.8}
-.set-card h4{margin:0 0 12px;color:var(--ac);font-size:11px}
-input[type=range]{width:100%;margin-top:8px;cursor:pointer}
+.pad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.pad-btn{background:#11131a;border:3px solid var(--ac);color:#fff;padding:16px 8px;font-size:10px;cursor:pointer}
+.pad-btn:hover{background:var(--ac);color:#000}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;text-align:left}
+.set-card{background:rgba(10,11,15,.95);border:3px solid var(--ac);padding:16px;font-size:10px;line-height:1.7}
+.party-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.m-card{border:3px solid #50fa7b;background:#0a140f;padding:10px 14px;font-size:10px;color:#50fa7b}
 </style>
 </head>
 <body>
 <div id="bg-layer"></div>
 <div id="ui-layer">
   <div id="login" class="box">
-    <div class="moon-ico" style="font-size:42px;margin-bottom:14px">🌙</div>
-    <h2 style="color:var(--ac);font-size:15px;margin:0 0 14px">* ВХОД В MOON *</h2>
-    <p style="font-size:9px;color:#aaa;line-height:1.8">* Введи пароль доступа:</p>
+    <div class="moon-ico" style="font-size:40px">🌙</div>
+    <h2 style="color:var(--ac);font-size:14px">* ВХОД В MOON *</h2>
     <input type="password" id="pw" placeholder="***" onkeydown="if(event.key==='Enter')go()">
     <br><button class="btn" onclick="go()">❤ ВОЙТИ</button>
-    <p id="err" style="color:#ff5555;font-size:9px;display:none;margin-top:14px">* Доступ запрещен!</p>
+    <p id="err" style="color:#ff5555;font-size:9px;display:none">* Доступ запрещен!</p>
   </div>
   <div id="app">
     <div class="navbar">
-      <div class="brand"><span class="moon-ico">🌙</span><span>MOON</span></div>
-      <div class="nav-tabs">
-        <button class="btn" onclick="openTab('home','* Главное меню MOON. Выбери раздел.')">⌂ МЕНЮ</button>
-        <button class="btn" onclick="openTab('profile','* Настройка профиля. Выбери ник и аватарку.')">☺ ПРОФИЛЬ</button>
-        <button class="btn" onclick="openTab('soundpad','* Саундпад. Нажимай кнопки или загрузи свой звук.')">♫ ЗВУКИ</button>
-        <button class="btn" onclick="openTab('settings','* Настройки мира: цвета, фон и яркость.')">⚙ НАСТРОЙКИ</button>
+      <div style="font-size:15px;color:var(--ac)"><span class="moon-ico">🌙</span> MOON</div>
+      <div>
+        <button class="btn" onclick="tab('home','* Главное меню MOON.')">⌂ МЕНЮ</button>
+        <button class="btn" onclick="tab('party','* Пати-комната и друзья онлайн.')">☎ ПАТИ</button>
+        <button class="btn" onclick="tab('profile','* Настройка ника и аватарки.')">☺ ПРОФИЛЬ</button>
+        <button class="btn" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')">♫ ЗВУКИ</button>
+        <button class="btn" onclick="tab('settings','* Цвета, фон и яркость.')">⚙ НАСТРОЙКИ</button>
       </div>
     </div>
-    <div class="ut-dialog"><span class="soul">❤</span><span id="ut"></span></div>
-    <div id="tab-home" class="tab-page active">
-      <div class="grid">
-        <div class="tile" onclick="openTab('profile','* Настройка профиля. Выбери ник и аватарку.')"><span class="tile-ico">☺</span><h3>ПРОФИЛЬ</h3><p>Никнейм и аватарка</p></div>
-        <div class="tile" onclick="openTab('soundpad','* Саундпад. Нажимай кнопки или загрузи свой звук.')"><span class="tile-ico">♫</span><h3>САУНДПАД</h3><p>Свои звуки по нажатию</p></div>
-        <div class="tile" onclick="openTab('settings','* Настройки мира: цвета, фон и яркость.')"><span class="tile-ico">⚙</span><h3>НАСТРОЙКИ</h3><p>Цвета, фон и яркость</p></div>
+    <div class="ut-dialog"><span style="color:#f00">❤</span><span id="ut"></span></div>
+    <div id="tab-home" class="tab-page active"><div class="grid">
+      <div class="tile" onclick="tab('party','* Пати-комната и друзья онлайн.')"><h3>☎ ПАТИ</h3><p>Звонки и друзья</p></div>
+      <div class="tile" onclick="tab('profile','* Настройка ника и аватарки.')"><h3>☺ ПРОФИЛЬ</h3><p>Ник и аватарка</p></div>
+      <div class="tile" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')"><h3>♫ САУНДПАД</h3><p>Свои звуки</p></div>
+      <div class="tile" onclick="tab('settings','* Цвета, фон и яркость.')"><h3>⚙ НАСТРОЙКИ</h3><p>Цвета и яркость</p></div>
+    </div></div>
+    <div id="tab-party" class="tab-page"><div class="box" style="margin-top:0;max-width:740px">
+      <h3 style="font-size:12px;color:var(--ac)">* ОНЛАЙН В MOON *</h3><div id="online-users" class="party-list"></div>
+      <div style="margin-top:18px;border-top:2px dashed #333;padding-top:14px">
+        <h4 style="font-size:10px;color:var(--ac)">* ГОЛОСОВОЕ ПАТИ (ШУМОПОДАВЛЕНИЕ ВКЛ) *</h4>
+        <input type="text" id="room-id" value="moon-party" style="max-width:240px"><br>
+        <button class="btn b-grn" id="b-join" onclick="joinVoice()">🎙 ВОЙТИ</button>
+        <button class="btn" id="b-mute" style="display:none" onclick="toggleMute()">🎙 МИКР: ВКЛ</button>
+        <button class="btn b-red" id="b-leave" style="display:none" onclick="leaveVoice()">📵 ВЫЙТИ</button>
+        <div id="voice-members" class="party-list"></div><div id="rem-aud"></div>
       </div>
-    </div>
-    <div id="tab-profile" class="tab-page">
-      <div class="box" style="margin-top:0">
-        <div class="avatar-box" id="av-preview">🌙</div>
-        <div id="nick-display" style="font-size:14px;color:var(--ac);margin-bottom:18px">Путник</div>
-        <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updateNick(this.value)">
-        <br><br>
-        <label class="btn" style="display:inline-block">🖼 ЗАГРУЗИТЬ АВАТАР<input type="file" accept="image/*" style="display:none" onchange="loadAvatar(event)"></label>
+    </div></div>
+    <div id="tab-profile" class="tab-page"><div class="box" style="margin-top:0">
+      <div class="avatar-box" id="av-preview">🌙</div>
+      <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:14px">Путник</div>
+      <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updNick(this.value)"><br><br>
+      <label class="btn" style="display:inline-block">🖼 АВАТАР<input type="file" accept="image/*" style="display:none" onchange="loadAv(event)"></label>
+    </div></div>
+    <div id="tab-soundpad" class="tab-page"><div class="box" style="margin-top:0;max-width:740px">
+      <h3 style="font-size:12px;color:var(--ac)">* САУНДПАД *</h3>
+      <div class="pad-grid" id="pad-list">
+        <button class="pad-btn" onclick="tone(520,'square')">[1] ПИКСЕЛЬ</button>
+        <button class="pad-btn" onclick="tone(220,'sawtooth')">[2] БАС</button>
+        <button class="pad-btn" onclick="tone(880,'sine')">[3] ЛУНА</button>
       </div>
-    </div>
-    <div id="tab-soundpad" class="tab-page">
-      <div class="box" style="margin-top:0;max-width:750px">
-        <h3 style="font-size:13px;color:var(--ac);margin-top:0">* САУНДПАД *</h3>
-        <div class="pad-grid" id="pad-list">
-          <button class="pad-btn" onclick="playTone(520,'square')">[1] ПИКСЕЛЬ</button>
-          <button class="pad-btn" onclick="playTone(220,'sawtooth')">[2] БАС</button>
-          <button class="pad-btn" onclick="playTone(880,'sine')">[3] ЛУНА</button>
-        </div>
-        <div style="margin-top:22px;border-top:2px dashed #333;padding-top:18px">
-          <label class="btn" style="display:inline-block">+ ДОБАВИТЬ СВОЙ ЗВУК (MP3/WAV)<input type="file" accept="audio/*" style="display:none" onchange="addCustomSound(event)"></label>
-        </div>
+      <div style="margin-top:18px;border-top:2px dashed #333;padding-top:14px">
+        <label class="btn" style="display:inline-block">+ ДОБАВИТЬ ЗВУК<input type="file" accept="audio/*" style="display:none" onchange="addSnd(event)"></label>
       </div>
-    </div>
-    <div id="tab-settings" class="tab-page">
-      <div class="set-grid">
-        <div class="set-card">
-          <h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
-          <button class="btn" style="border-color:#ff8c00;color:#ff8c00" onclick="setAc('#ff8c00')">Оранжевый</button>
-          <button class="btn" style="border-color:#a8b2d1;color:#a8b2d1" onclick="setAc('#a8b2d1')">Лунный</button>
-          <button class="btn" style="border-color:#50fa7b;color:#50fa7b" onclick="setAc('#50fa7b')">Изумруд</button><br><br>
-          Свой цвет: <input type="color" value="#a8b2d1" onchange="setAc(this.value)" style="vertical-align:middle;cursor:pointer">
-        </div>
-        <div class="set-card">
-          <h4>2. РАСКРАСКА ФОНА</h4>
-          Выбери цвет фона:<br><br>
-          <input type="color" value="#0b0c10" onchange="setBg(this.value)" style="width:60px;height:36px;cursor:pointer">
-          <button class="btn" onclick="setBg('#0b0c10')">Сброс</button>
-        </div>
-        <div class="set-card">
-          <h4>3. ЯРКОСТЬ ФОНА</h4>
-          Уровень: <span id="bg-br-val">100%</span>
-          <input type="range" id="sl-bg" min="20" max="150" value="100" oninput="setBgBr(this.value)">
-        </div>
-        <div class="set-card">
-          <h4>4. ЯРКОСТЬ ПАНЕЛЕЙ</h4>
-          Уровень: <span id="ui-br-val">100%</span>
-          <input type="range" id="sl-ui" min="40" max="130" value="100" oninput="setUiBr(this.value)">
-        </div>
+    </div></div>
+    <div id="tab-settings" class="tab-page"><div class="set-grid">
+      <div class="set-card"><h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
+        <button class="btn b-org" onclick="setAc('#ff8c00')">Оранжевый</button>
+        <button class="btn" onclick="setAc('#a8b2d1')">Лунный</button>
+        <button class="btn b-grn" onclick="setAc('#50fa7b')">Изумруд</button><br><br>
+        Свой: <input type="color" value="#a8b2d1" onchange="setAc(this.value)">
       </div>
-    </div>
+      <div class="set-card"><h4>2. ФОН</h4>
+        <input type="color" value="#0b0c10" onchange="setBg(this.value)">
+        <button class="btn" onclick="setBg('#0b0c10')">Сброс</button>
+      </div>
+      <div class="set-card"><h4>3. ЯРКОСТЬ ФОНА: <span id="bg-v">100%</span></h4>
+        <input type="range" id="sl-bg" min="20" max="150" value="100" oninput="setBgBr(this.value)">
+      </div>
+      <div class="set-card"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
+        <input type="range" id="sl-ui" min="40" max="130" value="100" oninput="setUiBr(this.value)">
+      </div>
+    </div></div>
   </div>
 </div>
 <script>
-const store={save(k,v){try{localStorage.setItem('moon_'+k,v)}catch(e){}},load(k){return localStorage.getItem('moon_'+k)}};
-function applySaved(){
-  const ac=store.load('ac');if(ac)document.documentElement.style.setProperty('--ac',ac);
-  const bg=store.load('bg');if(bg)document.documentElement.style.setProperty('--bg',bg);
-  const bgBr=store.load('bgBr');if(bgBr){document.documentElement.style.setProperty('--bg-br',bgBr+'%');document.getElementById('bg-br-val').innerText=bgBr+'%';document.getElementById('sl-bg').value=bgBr}
-  const uiBr=store.load('uiBr');if(uiBr){document.documentElement.style.setProperty('--ui-br',uiBr+'%');document.getElementById('ui-br-val').innerText=uiBr+'%';document.getElementById('sl-ui').value=uiBr}
-  const nick=store.load('nick');if(nick){document.getElementById('nick-display').innerText=nick;document.getElementById('nick-input').value=nick}
-  const av=store.load('av');if(av)document.getElementById('av-preview').innerHTML='<img src="'+av+'">';
-  JSON.parse(store.load('sounds')||'[]').forEach(s=>createSoundBtn(s.name,s.data));
+firebase.initializeApp({apiKey:"AIzaSyA4jb1vmx7Yh5b2EWv80fOn3IaKlXC6Kgo",authDomain:"https://firebaseapp.com",databaseURL:"https://firebaseio.com",projectId:"moon-bf07e",storageBucket:"moon-bf07e.firebasestorage.app",messagingSenderId:"362123155032",appId:"1:362123155032:web:a0dcf889b105e396155c2d"});
+const db=firebase.database(),myId='u_'+Math.random().toString(36).slice(2,9);
+const st={s(k,v){try{localStorage.setItem('moon_'+k,v)}catch(e){}},l(k){return localStorage.getItem('moon_'+k)}};
+firebase.initializeApp({apiKey:"AIzaSyA4jb1vmx7Yh5b2EWv80fOn3IaKlXC6Kgo",authDomain:"https://firebaseapp.com",databaseURL:"https://firebaseio.com",projectId:"moon-bf07e",storageBucket:"moon-bf07e.firebasestorage.app",messagingSenderId:"362123155032",appId:"1:362123155032:web:a0dcf889b105e396155c2d"});
+  o(){return new Promise((r,j)=>{let q=indexedDB.open('MoonSnd',1);q.onupgradeneeded=e=>e.target.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});q.onsuccess=e=>r(e.target.result);q.onerror=e=>j(e.target.error)})},
+  async add(n,b){let d=await this.o();return new Promise(r=>{let q=d.transaction('s','readwrite').objectStore('s').add({n,b});q.onsuccess=()=>r(q.result)})},
+  async all(){let d=await this.o();return new Promise(r=>{let q=d.transaction('s','readonly').objectStore('s').getAll();q.onsuccess=()=>r(q.result)})},
+  async del(id){let d=await this.o();return new Promise(r=>{let q=d.transaction('s','readwrite').objectStore('s').delete(id);q.onsuccess=()=>r()})}
+};
+async function loadAll(){
+  let ac=st.l('ac');if(ac)document.documentElement.style.setProperty('--ac',ac);
+  let bg=st.l('bg');if(bg)document.documentElement.style.setProperty('--bg',bg);
+  let bb=st.l('bb');if(bb){document.documentElement.style.setProperty('--bg-br',bb+'%');document.getElementById('bg-v').innerText=bb+'%';document.getElementById('sl-bg').value=bb}
+  let ub=st.l('ub');if(ub){document.documentElement.style.setProperty('--ui-br',ub+'%');document.getElementById('ui-v').innerText=ub+'%';document.getElementById('sl-ui').value=ub}
+  let nk=st.l('nk');if(nk){document.getElementById('nick-display').innerText=nk;document.getElementById('nick-input').value=nk}
+  let av=st.l('av');if(av)document.getElementById('av-preview').innerHTML='<img src="'+av+'">';
+  (await sDB.all()).forEach(x=>mkBtn(x.id,x.n,x.b));
 }
-function go(){
-  if(document.getElementById("pw").value.trim()==="moon777"){
-    document.getElementById("login").style.display="none";
-    document.getElementById("app").style.display="block";
-    applySaved();
-    tp("* Добро пожаловать в MOON. Все сохранения загружены.");
-  }else{document.getElementById("err").style.display="block"}
+function go(){if(document.getElementById('pw').value.trim()==='moon777'){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';loadAll();initOnline();tp('* Добро пожаловать в MOON.')}else document.getElementById('err').style.display='block'}
+function tp(t){let e=document.getElementById('ut'),i=0;e.innerHTML='';clearInterval(window.tm);window.tm=setInterval(()=>{i<t.length?e.innerHTML+=t[i++]:clearInterval(window.tm)},28)}
+function tab(id,m){document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');tp(m)}
+function setAc(c){document.documentElement.style.setProperty('--ac',c);st.s('ac',c)}
+function setBg(c){document.documentElement.style.setProperty('--bg',c);st.s('bg',c)}
+function setBgBr(v){document.documentElement.style.setProperty('--bg-br',v+'%');document.getElementById('bg-v').innerText=v+'%';st.s('bb',v)}
+function setUiBr(v){document.documentElement.style.setProperty('--ui-br',v+'%');document.getElementById('ui-v').innerText=v+'%';st.s('ub',v)}
+function updNick(v){let n=v.trim()||'Путник';document.getElementById('nick-display').innerText=n;st.s('nk',n);db.ref('online/'+myId+'/n').set(n)}
+function loadAv(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=v=>{document.getElementById('av-preview').innerHTML='<img src="'+v.target.result+'">';st.s('av',v.target.result)};r.readAsDataURL(f)}
+function initOnline(){let r=db.ref('online/'+myId);r.set({n:st.l('nk')||'Путник'});r.onDisconnect().remove();db.ref('online').on('value',s=>{let b=document.getElementById('online-users');b.innerHTML='';Object.entries(s.val()||{}).forEach(([id,u])=>{let d=document.createElement('div');d.className='m-card';d.innerText='● '+u.n+(id===myId?' (Ты)':'');b.appendChild(d)})})}
+let locStr=null,peers={},rRef=null,muted=false;
+async function joinVoice(){
+  let rm=document.getElementById('room-id').value.trim()||'moon-party';
+  try{locStr=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true}})}catch(e){tp('* Разреши микрофон!');return}
+  document.getElementById('b-join').style.display='none';document.getElementById('b-mute').style.display='inline-block';document.getElementById('b-leave').style.display='inline-block';tp('* Канал: '+rm);
+  rRef=db.ref('rooms/'+rm);let me=rRef.child('m/'+myId);me.set({n:st.l('nk')||'Путник'});me.onDisconnect().remove();rRef.child('s/'+myId).onDisconnect().remove();
+  rRef.child('m').on('value',s=>{let ms=s.val()||{},b=document.getElementById('voice-members');b.innerHTML='';Object.entries(ms).forEach(([id,m])=>{let d=document.createElement('div');d.className='m-card';d.innerText='🎙 '+m.n;b.appendChild(d);if(id!==myId&&!peers[id]&&myId>id)callP(id)});Object.keys(peers).forEach(id=>{if(!ms[id]){peers[id].close();delete peers[id];let a=document.getElementById('a_'+id);if(a)a.remove()}})});
+  rRef.child('s/'+myId).on('child_added',async s=>{let m=s.val(),f=m.f;s.ref.remove();if(!peers[f])mkP(f);let pc=peers[f];if(m.sdp){await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));if(m.sdp.type==='offer'){await pc.setLocalDescription(await pc.createAnswer());rRef.child('s/'+f).push({f:myId,sdp:pc.localDescription.toJSON()})}}else if(m.ice)await pc.addIceCandidate(new RTCIceCandidate(m.ice))});
 }
-function tp(t){
-  let e=document.getElementById("ut"),i=0;e.innerHTML="";clearInterval(window.tm);
-  window.tm=setInterval(()=>{i<t.length?e.innerHTML+=t[i++]:clearInterval(window.tm)},30);
-}
-function openTab(id,msg){
-  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active');tp(msg);
-}
-function setAc(c){document.documentElement.style.setProperty('--ac',c);store.save('ac',c)}
-function setBg(c){document.documentElement.style.setProperty('--bg',c);store.save('bg',c)}
-function setBgBr(v){document.documentElement.style.setProperty('--bg-br',v+'%');document.getElementById('bg-br-val').innerText=v+'%';store.save('bgBr',v)}
-function setUiBr(v){document.documentElement.style.setProperty('--ui-br',v+'%');document.getElementById('ui-br-val').innerText=v+'%';store.save('uiBr',v)}
-function updateNick(val){const n=val.trim()||'Путник';document.getElementById('nick-display').innerText=n;store.save('nick',n)}
-function loadAvatar(e){
-  let f=e.target.files[0];if(!f)return;
-  let r=new FileReader();
-  r.onload=ev=>{document.getElementById('av-preview').innerHTML='<img src="'+ev.target.result+'">';store.save('av',ev.target.result)};
-  r.readAsDataURL(f);
-}
+function mkP(id){let pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});peers[id]=pc;locStr.getTracks().forEach(t=>pc.addTrack(t,locStr));pc.onicecandidate=e=>{if(e.candidate)rRef.child('s/'+id).push({f:myId,ice:e.candidate.toJSON()})};pc.ontrack=e=>{let a=document.getElementById('a_'+id);if(!a){a=document.createElement('audio');a.id='a_'+id;a.autoplay=true;document.getElementById('rem-aud').appendChild(a)}a.srcObject=e.streams[0]};return pc}
+async function callP(id){let pc=mkP(id);await pc.setLocalDescription(await pc.createOffer());rRef.child('s/'+id).push({f:myId,sdp:pc.localDescription.toJSON()})}
+function toggleMute(){if(!locStr)return;muted=!muted;locStr.getAudioTracks().forEach(t=>t.enabled=!muted);document.getElementById('b-mute').innerText=muted?'🔇 МИКР: ВЫКЛ':'🎙 МИКР: ВКЛ'}
+function leaveVoice(){if(rRef){rRef.child('m/'+myId).remove();rRef.child('s/'+myId).off();rRef.child('m').off();rRef=null}Object.values(peers).forEach(p=>p.close());peers={};if(locStr){locStr.getTracks().forEach(t=>t.stop());locStr=null}document.getElementById('voice-members').innerHTML='';document.getElementById('rem-aud').innerHTML='';document.getElementById('b-join').style.display='inline-block';document.getElementById('b-mute').style.display='none';document.getElementById('b-leave').style.display='none';tp('* Вышли из звонка.')}
 const ctx=new(window.AudioContext||window.webkitAudioContext)();
-function playTone(freq,type){
-  if(ctx.state==='suspended')ctx.resume();
-  let o=ctx.createOscillator(),g=ctx.createGain();
-  o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0.1,ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.25);
-  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.25);
-}
-function createSoundBtn(name,dataUrl){
-  let a=new Audio(dataUrl),b=document.createElement('button');
-  b.className='pad-btn';b.innerText='▶ '+name.slice(0,12);
-  b.onclick=()=>{a.currentTime=0;a.play()};
-  document.getElementById('pad-list').appendChild(b);
-}
-function addCustomSound(e){
-  let f=e.target.files[0];if(!f)return;
-  let r=new FileReader();
-  r.onload=ev=>{
-    createSoundBtn(f.name,ev.target.result);
-    let s=JSON.parse(store.load('sounds')||'[]');
-    s.push({name:f.name,data:ev.target.result});
-    store.save('sounds',JSON.stringify(s));
-    tp('* Звук сохранен: '+f.name);
-  };
-  r.readAsDataURL(f);
-}
+function tone(f,t){if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.1,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.25);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
+function mkBtn(id,n,b){let a=new Audio(URL.createObjectURL(b)),w=document.createElement('div');w.style.cssText='display:flex;gap:4px';let btn=document.createElement('button');btn.className='pad-btn';btn.style.flex='1';btn.innerText='▶ '+n.slice(0,11);btn.onclick=()=>{a.currentTime=0;a.play()};let d=document.createElement('button');d.className='pad-btn b-red';d.style.padding='10px';d.innerText='✖';d.onclick=async()=>{await sDB.del(id);w.remove();tp('* Удалено.')};w.append(btn,d);document.getElementById('pad-list').appendChild(w)}
+async function addSnd(e){let f=e.target.files[0];if(!f)return;let id=await sDB.add(f.name,f);mkBtn(id,f.name,f);tp('* Сохранено в IndexedDB: '+f.name);e.target.value=''}
 </script>
 </body>
 </html>
