@@ -54,8 +54,8 @@ async function searchPlayer() {
   let snap = await db.ref('users/' + q).once('value');
   let u = snap.val();
   if (!u) { box.innerHTML = '<span style="font-size:8px;color:#ff6b6b">* Игрок не найден</span>'; return; }
-  let avHtml = u.av ? `<img src="${u.av}">` : '🌙';
-  box.innerHTML = `<div class="friend-item" style="margin-top:8px"><span style="display:flex;align-items:center;gap:8px"><span class="mini-av">${avHtml}</span>${u.n}</span><button class="btn b-grn" onclick="sendFriendReq('${u.id}')">+ В ДРУЗЬЯ</button></div>`;
+  let avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
+  box.innerHTML = '<div class="friend-item" style="margin-top:8px"><span style="display:flex;align-items:center;gap:8px"><span class="mini-av">' + avHtml + '</span>' + u.n + '</span><button class="btn b-grn" onclick="sendFriendReq(\'' + u.id + '\')">+ В ДРУЗЬЯ</button></div>';
 }
 
 function sendFriendReq(toId) {
@@ -72,13 +72,13 @@ function renderNotifs(data) {
   list.forEach(([k, v]) => {
     let d = document.createElement('div'); d.className = 'notif-item';
     if (v.type === 'friend') {
-      d.innerHTML = `<span>☺ Игрок <b>${v.nick}</b> хочет добавить вас в друзья!</span>
-      <div><button class="btn b-grn" onclick="acceptFriend('${k}','${v.from}','${v.nick}')">✔ ПРИНЯТЬ</button>
-      <button class="btn b-red" onclick="delNotif('${k}')">✖</button></div>`;
+      d.innerHTML = '<span>☺ Игрок <b>' + v.nick + '</b> хочет добавить вас в друзья!</span>' +
+      '<div><button class="btn b-grn" onclick="acceptFriend(\'' + k + '\',\'' + v.from + '\',\'' + v.nick + '\')">✔ ПРИНЯТЬ</button>' +
+      '<button class="btn b-red" onclick="delNotif(\'' + k + '\')">✖</button></div>';
     } else if (v.type === 'party') {
-      d.innerHTML = `<span>🔊 <b>${v.nick}</b> приглашает в закрытое пати!</span>
-      <div><button class="btn b-grn" onclick="acceptParty('${k}','${v.room}')">✔ ВОЙТИ</button>
-      <button class="btn b-red" onclick="delNotif('${k}')">✖</button></div>`;
+      d.innerHTML = '<span>🔊 <b>' + v.nick + '</b> приглашает в закрытое пати!</span>' +
+      '<div><button class="btn b-grn" onclick="acceptParty(\'' + k + '\',\'' + v.room + '\')">✔ ВОЙТИ</button>' +
+      '<button class="btn b-red" onclick="delNotif(\'' + k + '\')">✖</button></div>';
     }
     box.appendChild(d);
   });
@@ -100,10 +100,10 @@ function renderFriends() {
   if (!arr.length) { box.innerHTML = '<p style="font-size:8px;color:#9aa3bd">* Добавь друга по ID выше.</p>'; return; }
   arr.forEach(f => {
     let u = usersCache[f.id] || f, on = !!onlineMap[f.id];
-    let avHtml = u.av ? `<img src="${u.av}">` : '🌙';
+    let avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
     let d = document.createElement('div');
     d.className = 'friend-item' + (dmWith === f.id ? ' active' : '');
-    d.innerHTML = `<span style="display:flex;align-items:center;gap:8px"><span class="mini-av">${avHtml}</span><span class="dot ${on ? 'on' : ''}"></span>${u.n}</span>`;
+    d.innerHTML = '<span style="display:flex;align-items:center;gap:8px"><span class="mini-av">' + avHtml + '</span><span class="dot ' + (on ? 'on' : '') + '"></span>' + u.n + '</span>';
     d.onclick = () => openChat(f.id, u.n);
     box.appendChild(d);
   });
@@ -223,11 +223,13 @@ async function joinRoom(rm) {
   rRef.child('m').on('value', s => {
     let ms = s.val() || {}, box = document.getElementById('cloud-members'); box.innerHTML = '';
     Object.entries(ms).forEach(([id, m]) => {
-      let u = usersCache[id] || m, avHtml = u.av ? `<img src="${u.av}">` : '🌙';
+      let u = usersCache[id] || m, avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
       let card = document.createElement('div'); card.className = 'cloud-user';
-      let volHtml = id === myId ? '<span style="font-size:8px;color:#50fa7b">🎙 ЭТО ТЫ</span>' :
-<div class="vol-wrap"><span>ГРОМКОСТЬ: <b id="vtxt_${id}">${peerVols[id] ?? 100}%</b></span> <input type="range" class="vol-slider" min="0" max="200" value="${peerVols[id] ?? 100}" oninput="setPeerVol('${id}',this.value)"></div>;
-card.innerHTML = <div class="cloud-av">${avHtml}</div><div class="cloud-nick">${u.n}</div>${volHtml};
+let v = peerVols[id] ?? 100;
+let volHtml = id === myId ? '🎙 ЭТО ТЫ' :
+'ГРОМКОСТЬ: ' + v + '%' +
+'';
+card.innerHTML = '' + avHtml + '' + u.n + '' + volHtml;
 box.appendChild(card);
 if (id !== myId && !peers[id] && myId > id) callP(id);
 });
