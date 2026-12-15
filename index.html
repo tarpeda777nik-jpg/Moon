@@ -134,25 +134,25 @@ function applySaved(){
   const bg=store.load('bg');if(bg)document.documentElement.style.setProperty('--bg',bg);
   const bgBr=store.load('bgBr');if(bgBr){document.documentElement.style.setProperty('--bg-br',bgBr+'%');document.getElementById('bg-br-val').innerText=bgBr+'%';document.getElementById('sl-bg').value=bgBr}
   const uiBr=store.load('uiBr');if(uiBr){document.documentElement.style.setProperty('--ui-br',uiBr+'%');document.getElementById('ui-br-val').innerText=uiBr+'%';document.getElementById('sl-ui').value=uiBr}
-const nick=store.load('nick');if(nick){document.getElementById('nick-display').innerText=nick;document.getElementById('nick-input').value=nick}
-const av=store.load('av');if(av)document.getElementById('av-preview').innerHTML='';
-JSON.parse(store.load('sounds')||'[]').forEach(s=>createSoundBtn(s.name,s.data));
+  const nick=store.load('nick');if(nick){document.getElementById('nick-display').innerText=nick;document.getElementById('nick-input').value=nick}
+  const av=store.load('av');if(av)document.getElementById('av-preview').innerHTML='<img src="'+av+'">';
+  JSON.parse(store.load('sounds')||'[]').forEach(s=>createSoundBtn(s.name,s.data));
 }
 function go(){
-if(document.getElementById("pw").value.trim()==="moon777"){
-document.getElementById("login").style.display="none";
-document.getElementById("app").style.display="block";
-applySaved();
-tp("* Добро пожаловать в MOON. Все сохранения загружены.");
-}else{document.getElementById("err").style.display="block"}
+  if(document.getElementById("pw").value.trim()==="moon777"){
+    document.getElementById("login").style.display="none";
+    document.getElementById("app").style.display="block";
+    applySaved();
+    tp("* Добро пожаловать в MOON. Все сохранения загружены.");
+  }else{document.getElementById("err").style.display="block"}
 }
 function tp(t){
-let e=document.getElementById("ut"),i=0;e.innerHTML="";clearInterval(window.tm);
-window.tm=setInterval(()=>{i<t.length?e.innerHTML+=t[i++]:clearInterval(window.tm)},30);
+  let e=document.getElementById("ut"),i=0;e.innerHTML="";clearInterval(window.tm);
+  window.tm=setInterval(()=>{i<t.length?e.innerHTML+=t[i++]:clearInterval(window.tm)},30);
 }
 function openTab(id,msg){
-document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
-document.getElementById('tab-'+id).classList.add('active');tp(msg);
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');tp(msg);
 }
 function setAc(c){document.documentElement.style.setProperty('--ac',c);store.save('ac',c)}
 function setBg(c){document.documentElement.style.setProperty('--bg',c);store.save('bg',c)}
@@ -160,34 +160,37 @@ function setBgBr(v){document.documentElement.style.setProperty('--bg-br',v+'%');
 function setUiBr(v){document.documentElement.style.setProperty('--ui-br',v+'%');document.getElementById('ui-br-val').innerText=v+'%';store.save('uiBr',v)}
 function updateNick(val){const n=val.trim()||'Путник';document.getElementById('nick-display').innerText=n;store.save('nick',n)}
 function loadAvatar(e){
-let f=e.target.files[0];if(!f)return;
-let r=new FileReader();
-r.onload=ev=>{document.getElementById('av-preview').innerHTML='';store.save('av',ev.target.result)};
-r.readAsDataURL(f);
+  let f=e.target.files[0];if(!f)return;
+  let r=new FileReader();
+  r.onload=ev=>{document.getElementById('av-preview').innerHTML='<img src="'+ev.target.result+'">';store.save('av',ev.target.result)};
+  r.readAsDataURL(f);
 }
 const ctx=new(window.AudioContext||window.webkitAudioContext)();
 function playTone(freq,type){
-if(ctx.state==='suspended')ctx.resume();
-let o=ctx.createOscillator(),g=ctx.createGain();
-o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0.1,ctx.currentTime);
-g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.25);
-o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.25);
+  if(ctx.state==='suspended')ctx.resume();
+  let o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0.1,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.25);
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.25);
 }
 function createSoundBtn(name,dataUrl){
-let a=new Audio(dataUrl),b=document.createElement('button');
-b.className='pad-btn';b.innerText='▶ '+name.slice(0,12);
-b.onclick=()=>{a.currentTime=0;a.play()};
-document.getElementById('pad-list').appendChild(b);
+  let a=new Audio(dataUrl),b=document.createElement('button');
+  b.className='pad-btn';b.innerText='▶ '+name.slice(0,12);
+  b.onclick=()=>{a.currentTime=0;a.play()};
+  document.getElementById('pad-list').appendChild(b);
 }
 function addCustomSound(e){
-let f=e.target.files[0];if(!f)return;
-let r=new FileReader();
-r.onload=ev=>{
-createSoundBtn(f.name,ev.target.result);
-let s=JSON.parse(store.load('sounds')||'[]');
-s.push({name:f.name,data:ev.target.result});
-store.save('sounds',JSON.stringify(s));
-tp('* Звук сохранен: '+f.name);
-};
-r.readAsDataURL(f);
+  let f=e.target.files[0];if(!f)return;
+  let r=new FileReader();
+  r.onload=ev=>{
+    createSoundBtn(f.name,ev.target.result);
+    let s=JSON.parse(store.load('sounds')||'[]');
+    s.push({name:f.name,data:ev.target.result});
+    store.save('sounds',JSON.stringify(s));
+    tp('* Звук сохранен: '+f.name);
+  };
+  r.readAsDataURL(f);
 }
+</script>
+</body>
+</html>
