@@ -45,7 +45,18 @@ function updNick(v) {
 
 function loadAv(e) {
   let f = e.target.files[0]; if (!f) return;
-  let r = new FileReader();
-  r.onload = v => { document.getElementById('av-preview').innerHTML = '<img src="' + v.target.result + '">'; st.s('av', v.target.result); };
+  let img = new Image(), r = new FileReader();
+  r.onload = v => {
+    img.onload = () => {
+      let c = document.createElement('canvas'); c.width = 140; c.height = 140;
+      c.getContext('2d').drawImage(img, 0, 0, 140, 140);
+      let data = c.toDataURL('image/jpeg', 0.82);
+      document.getElementById('av-preview').innerHTML = '<img src="' + data + '">';
+      st.s('av', data);
+      if (typeof saveProfileNet === 'function') saveProfileNet();
+      tp('* Аватарка обновлена!');
+    };
+    img.src = v.target.result;
+  };
   r.readAsDataURL(f);
 }
