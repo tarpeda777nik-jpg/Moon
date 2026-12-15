@@ -1,11 +1,11 @@
 {
   "name": "MOON",
   "short_name": "MOON",
-  "start_url": "./index.html",
-  "scope": "./",
+  "description": "Игровой портал и мессенджер MOON",
+  "start_url": "/Moon/",
   "display": "standalone",
-  "background_color": "#080a12",
-  "theme_color": "#0d101b",
+  "background_color": "#0b0d17",
+  "theme_color": "#0b0d17",
   "icons": [
     {
       "src": "icon.png",
@@ -18,3 +18,4 @@
       "type": "image/png"
     }
   ]
+}
