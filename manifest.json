@@ -1,0 +1,17 @@
+{
+  "name": "MOON",
+  "short_name": "MOON",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080a12",
+  "theme_color": "#0d101b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23131726'/%3E%3Ccircle cx='256' cy='256' r='160' fill='%23a8b2d1'/%3E%3Ccircle cx='315' cy='210' r='135' fill='%23131726'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
