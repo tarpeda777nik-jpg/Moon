@@ -110,7 +110,28 @@ function renderFriends() {
 function openChat(fid, fnick) {
   dmWith = fid; renderFriends();
   document.getElementById('empty-chat').style.display = 'none';
-async function callFriend() {
+  document.getElementById('active-chat').style.display = 'flex';
+  let u = usersCache[fid] || { n: fnick };
+  document.getElementById('chat-peer-name').innerText = u.n;
+  if (dmRef) dmRef.off();
+  let key = [myId, fid].sort().join('_');
+  dmRef = db.ref('chats/' + key);
+  dmRef.limitToLast(40).on('value', s => {
+    let box = document.getElementById('chat-box'); box.innerHTML = '';
+    Object.values(s.val() || {}).forEach(m => {
+      let d = document.createElement('div'); d.className = 'msg ' + (m.f === myId ? 'msg-me' : 'msg-ot');
+      d.innerText = m.n + ': ' + m.t; box.appendChild(d);
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+}
+
+function sendChat() {
+  let inp = document.getElementById('chat-inp'), t = inp.value.trim();
+  if (!t || !dmRef) return; inp.value = '';
+  dmRef.push({ f: myId, n: st.l('nk') || 'Путник', t });
+}
+
   if (!dmWith) return;
   let rm = curRoom || ('priv_' + myId + '_' + Math.random().toString(36).slice(2, 6));
   if (!curRoom) await joinRoom(rm);
