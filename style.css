@@ -1,3 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+* {
+  font-family: 'Press Start 2P', monospace;
+}
+
 :root{--ac:#a8b2d1;--bg:#0d101b;--bg-br:100%;--ui-br:100%}*{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#080a12;color:#f5f7ff;font-family:'Press Start 2P',monospace;overflow-x:hidden;user-select:none}
 #bg-layer{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(circle at 18% 22%,rgba(168,178,209,.22) 0,rgba(168,178,209,.04) 110px,transparent 160px),radial-gradient(circle at 82% 75%,rgba(130,150,220,.2) 0,rgba(130,150,220,.03) 140px,transparent 200px),radial-gradient(2px 2px at 30% 60%,#fff,transparent),radial-gradient(2px 2px at 70% 25%,var(--ac),transparent);background-size:100% 100%,100% 100%,380px 380px,380px 380px;filter:brightness(var(--bg-br));z-index:0}
