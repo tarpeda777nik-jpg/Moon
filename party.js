@@ -159,6 +159,8 @@ function acceptCinema(k, code) {
   openCinema(code);
 }
 
+let ytPlayer = null;
+
 function openCinema(code) {
   if (cinRef) leaveCinema(true);
   cinCode = code;
@@ -207,13 +209,23 @@ function openCinema(code) {
     if (stData.url && stData.url !== curVidUrl) {
       curVidUrl = stData.url;
       renderCinemaPlayer(stData.url);
+      return;
     }
+    if (cinOwner === myId) return;
+
     let v = document.getElementById('cin-vid');
-    if (v && cinOwner !== myId) {
+    if (v) {
       cinSyncLock = true;
       if (Math.abs(v.currentTime - (stData.time || 0)) > 1.5) v.currentTime = stData.time || 0;
       if (stData.paused) v.pause(); else v.play().catch(() => {});
       setTimeout(() => { cinSyncLock = false; }, 300);
+    }
+
+    if (ytPlayer && typeof ytPlayer.getPlayerState === 'function') {
+      cinSyncLock = true;
+      if (Math.abs(ytPlayer.getCurrentTime() - (stData.time || 0)) > 1.5) ytPlayer.seekTo(stData.time || 0, true);
+      if (stData.paused) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+      setTimeout(() => { cinSyncLock = false; }, 400);
     }
   });
 
@@ -239,6 +251,8 @@ function leaveCinema(silent) {
     cinRef.child('chat').off();
     cinRef = null;
   }
+  if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} }
+  ytPlayer = null;
   cinCode = null;
   cinOwner = null;
   curVidUrl = '';
@@ -258,7 +272,7 @@ function setCinemaVideo() {
 
 function parseVideoEmbed(url) {
   let yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
-  if (yt) return { type: 'iframe', src: 'https://www.youtube.' + 'com/embed/' + yt[1] + '?autoplay=1' };
+  if (yt) return { type: 'yt', id: yt[1] };
 
   let vk = url.match(/vk(?:video)?\.(?:com|ru)\/video(-?\d+)_(\d+)/);
   if (vk) return { type: 'iframe', src: 'https://vk.' + 'com/video_ext.php?oid=' + vk[1] + '&id=' + vk[2] + '&autoplay=1' };
@@ -273,13 +287,79 @@ function renderCinemaPlayer(url) {
   let box = document.getElementById('cin-screen');
   let p = parseVideoEmbed(url);
   let isOwner = (cinOwner === myId);
-  if (p.type === 'iframe') {
-    box.innerHTML = '<iframe src="' + p.src + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>';
+  if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
+
+  let bottomBar = !isOwner ? (
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d101b;font-size:9px;width:100%">' +
+      '<span>👑 Управляет создатель зала</span>' +
+      '<div style="display:flex;align-items:center;gap:8px">' +
+        (p.type === 'video' ? '<span>🔊 <input type="range" min="0" max="1" step="0.05" value="1" style="width:80px" oninput="document.getElementById(\'cin-vid\').volume=this.value"></span>' : '') +
+        (p.type === 'yt' ? '<span>🔊 <input type="range" min="0" max="100" value="100" style="width:80px" oninput="if(ytPlayer)ytPlayer.setVolume(this.value)"></span>' : '') +
+        '<button class="btn" onclick="document.getElementById(\'cin-screen\').requestFullscreen()">⛶</button>' +
+      '</div>' +
+    '</div>'
+  ) : '';
+
+  if (p.type === 'yt') {
+    box.innerHTML =
+      '<div style="width:100%;display:flex;flex-direction:column;position:relative">' +
+        '<div style="position:relative;width:100%;height:360px">' +
+          '<div id="yt-box" style="width:100%;height:100%"></div>' +
+          (!isOwner ? '<div style="position:absolute;inset:0;z-index:5;cursor:not-allowed"></div>' : '') +
+        '</div>' + bottomBar +
+      '</div>';
+
+    const initYT = () => {
+      ytPlayer = new YT.Player('yt-box', {
+        videoId: p.id,
+        playerVars: { autoplay: 1, controls: isOwner ? 1 : 0, disablekb: isOwner ? 0 : 1, rel: 0 },
+        events: {
+          onStateChange: e => {
+            if (!isOwner || cinSyncLock || !cinRef) return;
+            let paused = (e.data === 2);
+            if (e.data === 1 || e.data === 2) {
+              cinRef.child('state').update({ time: ytPlayer.getCurrentTime(), paused: paused, by: myId, ts: Date.now() });
+            }
+          }
+        }
+      });
+    };
+    if (window.YT && window.YT.Player) initYT();
+    else {
+      window.onYouTubeIframeAPIReady = initYT;
+      if (!document.getElementById('yt-api-js')) {
+        let s = document.createElement('script');
+        s.id = 'yt-api-js';
+        s.src = 'https://www.youtube.' + 'com/iframe_api';
+        document.head.appendChild(s);
+      }
+    }
+  } else if (p.type === 'iframe') {
+    box.innerHTML =
+      '<div style="width:100%;display:flex;flex-direction:column;position:relative">' +
+        '<div style="position:relative;width:100%;height:360px">' +
+          '<iframe src="' + p.src + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+          (!isOwner ? '<div style="position:absolute;inset:0;z-index:5;cursor:not-allowed"></div>' : '') +
+        '</div>' + bottomBar +
+      '</div>';
   } else {
     box.innerHTML =
       '<div style="width:100%;display:flex;flex-direction:column">' +
         '<video id="cin-vid" src="' + p.src + '" ' + (isOwner ? 'controls' : '') + ' autoplay playsinline></video>' +
-        (!isOwner ? '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d101b;font-size:9px">' +
+        bottomBar +
+      '</div>';
+    let v = document.getElementById('cin-vid');
+    if (isOwner) {
+      const pushSync = () => {
+        if (cinSyncLock || !cinRef) return;
+        cinRef.child('state').update({ time: v.currentTime, paused: v.paused, by: myId, ts: Date.now() });
+      };
+      v.onplay = pushSync;
+      v.onpause = pushSync;
+      v.onseeked = pushSync;
+    }
+  }
+}
           '<span>👑 Управляет создатель зала</span>' +
           '<div style="display:flex;align-items:center;gap:8px">' +
             '<span>🔊 <input type="range" min="0" max="1" step="0.05" value="1" style="width:90px" oninput="document.getElementById(\'cin-vid\').volume=this.value"></span>' +
