@@ -94,10 +94,10 @@
     <div id="login-box" class="box-ut">
         <div class="moon-logo" style="font-size: 36px; margin-bottom: 15px;">🌙</div>
         <h2 style="color: var(--accent); font-size: 15px;">* ВХОД В MOON *</h2>
-        <p style="font-size: 10px; line-height: 1.8; color: #ccc;">* Введи пароль: moon777</p>
-        <input type="text" id="pass-input" placeholder="ПАРОЛЬ">
+        <p style="font-size: 10px; line-height: 1.8; color: #ccc;">* Введи секретный пароль друга:</p>
+        <input type="password" id="pass-input" placeholder="***" onkeydown="if(event.key==='Enter') checkPass()">
         <br>
-        <button type="button" class="btn" id="enter-btn">❤ ВОЙТИ</button>
+        <button type="button" class="btn" onclick="checkPass()">❤ ВОЙТИ</button>
         <p id="error" style="color: #ff4444; font-size: 10px; display: none; margin-top: 15px;">* Неверный пароль!</p>
     </div>
 
@@ -158,11 +158,6 @@
             }
         }
 
-        document.getElementById("enter-btn").onclick = checkPass;
-        document.getElementById("pass-input").onkeydown = function(e) {
-            if (e.key === "Enter") checkPass();
-        };
-
         function typeText(text) {
             var el = document.getElementById("ut-text");
             el.innerHTML = "";
@@ -213,10 +208,10 @@
         function resetChess() {
             board = JSON.parse(JSON.stringify(initialBoard));
             selected = null; turn = 'white';
-document.getElementById("turn-label").innerText = "Ход: БЕЛЫЕ";
-renderBoard();
-}
-function renderBoard() {
+            document.getElementById("turn-label").innerText = "Ход: БЕЛЫЕ";
+            renderBoard();
+        }
+        function renderBoard() {
 var b = document.getElementById("chess-board");
 b.innerHTML = "";
 for (var r = 0; r < 8; r++) {
@@ -251,3 +246,5 @@ selected = null; renderBoard();
 selected = { r: r, c: c }; renderBoard();
 }
 }
+
+
