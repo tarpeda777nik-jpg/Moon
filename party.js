@@ -45,7 +45,7 @@ async function initNet() {
 function saveProfileNet() {
   if (!db || !myId) return;
 db.ref('users/' + myId).update({ n: st.l('nk') || 'Путник', id: myId, av: st.l('av') || '' });
-
+}
 async function searchPlayer() {
   let q = document.getElementById('search-id').value.replace('#', '').trim();
   let box = document.getElementById('search-res');
@@ -291,5 +291,5 @@ async function switchAccount() {
   if (u.av) st.s('av', u.av);
   location.reload();
 }
-}
+
 
