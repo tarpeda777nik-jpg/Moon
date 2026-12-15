@@ -28,14 +28,17 @@
       </div>
     </div>
     <div class="ut-bar"><span style="color:#f00">❤</span><span id="ut"></span></div>
-    <div id="call-banner" class="call-banner">
-      <span id="call-members-txt" style="font-size:9px;color:#50fa7b">🔊 В звонке</span>
-      <div>
+
+    <div id="cloud-stage" class="cloud-stage">
+      <div id="cloud-members" class="cloud-members"></div>
+      <div class="cloud-controls">
         <button class="btn" id="b-mute" onclick="toggleMute()">🎙 МИКР: ВКЛ</button>
+        <button class="btn b-grn" onclick="toggleInviteDrawer()">➕ ДОБАВИТЬ В ПАТИ</button>
         <button class="btn b-red" onclick="leaveVoice()">📵 ЗАВЕРШИТЬ</button>
       </div>
-      <div id="rem-aud"></div>
+      <div id="invite-drawer" class="invite-drawer"></div>
     </div>
+
     <div id="tab-friends" class="tab-page active">
       <div class="messenger-grid">
         <div class="glass side-panel">
@@ -57,7 +60,6 @@
               <span id="chat-peer-name" style="font-size:11px;color:var(--ac)"></span>
               <div>
                 <button class="btn b-grn" onclick="callFriend()">📞 ПОЗВОНИТЬ</button>
-                <button class="btn" onclick="inviteToParty()">📩 ЗВАТЬ В ПАТИ</button>
               </div>
             </div>
             <div id="chat-box" class="chat-box"></div>
@@ -69,10 +71,12 @@
         </div>
       </div>
     </div>
+
     <div id="tab-notifs" class="tab-page"><div class="glass" style="max-width:720px">
       <h3 style="font-size:12px;color:var(--ac);margin-top:0">* УВЕДОМЛЕНИЯ *</h3>
       <div id="notif-list"></div>
     </div></div>
+
     <div id="tab-soundpad" class="tab-page"><div class="glass" style="max-width:860px">
       <h3 style="font-size:12px;color:var(--ac);margin-top:0">* САУНДПАД (СЛЫШНО В ЗВОНКЕ) *</h3>
       <div class="pad-grid" id="pad-list">
@@ -84,6 +88,7 @@
         <label class="btn" style="display:inline-block">+ ДОБАВИТЬ ЗВУК<input type="file" accept="audio/*" style="display:none" onchange="addSnd(event)"></label>
       </div>
     </div></div>
+
     <div id="tab-profile" class="tab-page"><div class="glass" style="max-width:520px">
       <div style="display:flex;align-items:center;gap:18px;margin-bottom:16px">
         <div class="avatar-box" id="av-preview">🌙</div>
@@ -95,6 +100,7 @@
       <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updNick(this.value)"><br><br>
       <label class="btn" style="display:inline-block">🖼 АВАТАР<input type="file" accept="image/*" style="display:none" onchange="loadAv(event)"></label>
     </div></div>
+
     <div id="tab-settings" class="tab-page"><div class="set-grid">
       <div class="glass"><h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
         <button class="btn b-org" onclick="setAc('#ff8c00')">Оранжевый</button>
@@ -114,6 +120,7 @@
       </div>
     </div></div>
   </div>
+
   <div id="ring-toast" class="glass">
     <div id="ring-text" style="font-size:9px;line-height:1.7;margin-bottom:10px;color:#50fa7b"></div>
     <button class="btn b-grn" onclick="answerCall()">📞 ОТВЕТИТЬ</button>
