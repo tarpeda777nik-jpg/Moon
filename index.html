@@ -96,6 +96,10 @@
         <div>
           <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:10px">Путник</div>
           <div class="id-badge">ID: <span id="my-id-show">...</span></div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+  <input id="login-uid" placeholder="ID акка (напр. 00001)" style="width:150px;margin:0">
+  <button class="btn b-grn" onclick="switchAccount()">ВОЙТИ</button>
+</div>
         </div>
       </div>
       <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updNick(this.value)"><br><br>
