@@ -10,7 +10,6 @@ async function loadAll() {
   let ub = st.l('ub'); if (ub) { document.documentElement.style.setProperty('--ui-br', ub + '%'); document.getElementById('ui-v').innerText = ub + '%'; document.getElementById('sl-ui').value = ub; }
   let nk = st.l('nk'); if (nk) { document.getElementById('nick-display').innerText = nk; document.getElementById('nick-input').value = nk; }
   let av = st.l('av'); if (av) document.getElementById('av-preview').innerHTML = '<img src="' + av + '">';
-  (await sDB.all()).forEach(x => mkBtn(x.id, x.n, x.b));
 }
 
 function enterApp(msg) {
