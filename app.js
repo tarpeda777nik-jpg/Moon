@@ -40,7 +40,7 @@ function setUiBr(v) { document.documentElement.style.setProperty('--ui-br', v + 
 function updNick(v) {
   let n = v.trim() || 'Путник';
   document.getElementById('nick-display').innerText = n; st.s('nk', n);
-  if (db && myId) db.ref('online/' + myId + '/n').set(n);
+  if (typeof saveProfileNet === 'function') saveProfileNet();
 }
 
 function loadAv(e) {
