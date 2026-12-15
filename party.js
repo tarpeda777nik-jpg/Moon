@@ -217,13 +217,13 @@ function setCinemaVideo() {
 
 function parseVideoEmbed(url) {
   let yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
-  if (yt) return { type: 'iframe', src: 'https://youtube.com' + yt[1] + '?autoplay=1' };
+  if (yt) return { type: 'iframe', src: 'https://www.youtube.' + 'com/embed/' + yt[1] + '?autoplay=1' };
 
-  let vk = url.match(/vk\.com\/video(-?\d+)_(\d+)/);
-  if (vk) return { type: 'iframe', src: 'https://vk.com' + vk[1] + '&id=' + vk[2] + '&autoplay=1' };
+  let vk = url.match(/vk(?:video)?\.(?:com|ru)\/video(-?\d+)_(\d+)/);
+  if (vk) return { type: 'iframe', src: 'https://vk.' + 'com/video_ext.php?oid=' + vk[1] + '&id=' + vk[2] + '&autoplay=1' };
 
   let rt = url.match(/rutube\.ru\/video\/([a-zA-Z0-9]+)/);
-  if (rt) return { type: 'iframe', src: 'https://rutube.ru' + rt[1] };
+  if (rt) return { type: 'iframe', src: 'https://rutube.' + 'ru/play/embed/' + rt[1] };
 
   return { type: 'video', src: url };
 }
