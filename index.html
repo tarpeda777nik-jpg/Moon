@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moon — Игровой портал</title>
+    <style>
+        body {
+            background-color: #0d1117;
+            color: white;
+            font-family: sans-serif;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        h1 { font-size: 48px; margin-bottom: 10px; }
+        p { color: #8b949e; font-size: 18px; margin-bottom: 40px; }
+        .games {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 15px;
+            padding: 25px;
+            width: 220px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .card:hover {
+            border-color: #58a6ff;
+            transform: translateY(-5px);
+        }
+        .card h2 { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🌙 MOON</h1>
+    <p>Добро пожаловать на игровой сайт Никиты! Выбери игру:</p>
+
+    <div class="games">
+        <div class="card" onclick="alert('Скоро здесь появятся Шахматы!')">
+            <div style="font-size: 40px;">♟️</div>
+            <h2>Шахматы</h2>
+            <p>В разработке...</p>
+        </div>
+
+        <div class="card" onclick="alert('Скоро здесь будет рисовалка как Gartic Phone!')">
+            <div style="font-size: 40px;">🎨</div>
+            <h2>Рисовалка</h2>
+            <p>В разработке...</p>
+        </div>
+
+        <div class="card" onclick="alert('Придумай следующую игру!')">
+            <div style="font-size: 40px;">🎲</div>
+            <h2>Новая игра</h2>
+            <p>Скоро...</p>
+        </div>
+    </div>
+</body>
+</html>
