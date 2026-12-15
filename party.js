@@ -226,11 +226,12 @@ async function joinRoom(rm) {
       let u = usersCache[id] || m, avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
       let card = document.createElement('div'); card.className = 'cloud-user';
 let v = peerVols[id] ?? 100;
-let volHtml = id === myId ? '🎙 ЭТО ТЫ' :
-'ГРОМКОСТЬ: ' + v + '%' +
-'';
-card.innerHTML = '' + avHtml + '' + u.n + '' + volHtml;
-box.appendChild(card);
+      let volHtml = id === myId ? '<div style="font-size:8px;color:#50fa7b;margin-top:6px">🎙 ЭТО ТЫ</div>' :
+        '<div class="vol-wrap" style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px">' +
+        '<span>ГРОМКОСТЬ: <b id="vtxt_' + id + '">' + v + '%</b></span>' +
+        '<input type="range" class="vol-slider" min="0" max="100" value="' + Math.min(100, v) + '" oninput="setPeerVol(\'' + id + '\',this.value)"></div>';
+      card.innerHTML = '<div class="cloud-av">' + avHtml + '</div><div class="cloud-nick" style="margin-top:6px">' + u.n + '</div>' + volHtml;
+      box.appendChild(card);
 if (id !== myId && !peers[id] && myId > id) callP(id);
 });
 Object.keys(peers).forEach(id => {
@@ -239,9 +240,9 @@ if (!ms[id]) { peers[id].close(); delete peers[id]; delete gainNodes[id]; }
 });
 }
 function setPeerVol(id, val) {
-peerVols[id] = val;
-let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
-(gainNodes[id] || []).forEach(g => g.gain.value = val / 100);
+  peerVols[id] = val;
+  let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
+  document.querySelectorAll('[id^="aud_' + id + '_"]').forEach(a => a.volume = Math.min(1, val / 100));
 }
 function mkP(id) {
   let pc = new RTCPeerConnection({
