@@ -9,7 +9,7 @@
 <body>
 <div id="bg-layer"></div>
 <div id="ui-layer">
-  <div id="login" class="card box">
+  <div id="login" class="glass box">
     <div class="moon-ico" style="font-size:40px">🌙</div>
     <h2 style="color:var(--ac);font-size:14px">* ВХОД В MOON *</h2>
     <input type="password" id="pw" placeholder="***" onkeydown="if(event.key==='Enter')go()">
@@ -17,99 +17,107 @@
     <p id="err" style="color:#ff5555;font-size:9px;display:none">* Доступ запрещен!</p>
   </div>
   <div id="app">
-    <div class="card navbar">
+    <div class="glass navbar">
       <div style="font-size:15px;color:var(--ac)"><span class="moon-ico">🌙</span> MOON</div>
       <div>
-        <button class="btn" onclick="tab('home','* Главное меню MOON.')">⌂ МЕНЮ</button>
-        <button class="btn" onclick="tab('party','* Пати-комнаты, игроки онлайн и чаты.')">☎ ПАТИ</button>
-        <button class="btn" onclick="tab('profile','* Твой профиль и постоянный ID.')">☺ ПРОФИЛЬ</button>
-        <button class="btn" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')">♫ ЗВУКИ</button>
-        <button class="btn" onclick="tab('settings','* Цвета, фон и яркость.')">⚙ НАСТРОЙКИ</button>
+        <button class="btn" onclick="tab('friends','* Твои друзья, личный чат и звонки.')">💬 ДРУЗЬЯ</button>
+        <button class="btn" onclick="tab('notifs','* Входящие запросы в друзья и приглашения.')">🔔 УВЕДОМЛЕНИЯ<span id="notif-badge" class="badge-cnt">0</span></button>
+        <button class="btn" onclick="tab('soundpad','* Саундпад. Все звуки слышат в звонке.')">♫ ЗВУКИ</button>
+        <button class="btn" onclick="tab('profile','* Твой профиль и вечный ID.')">☺ ПРОФИЛЬ</button>
+        <button class="btn" onclick="tab('settings','* Настройки цвета, фона и яркости.')">⚙ НАСТРОЙКИ</button>
       </div>
     </div>
-    <div class="ut-dialog"><span style="color:#f00">❤</span><span id="ut"></span></div>
-    <div id="tab-home" class="tab-page active"><div class="grid">
-      <div class="card tile" onclick="tab('party','* Пати-комнаты, игроки онлайн и чаты.')"><h3>☎ ПАТИ И ЧАТ</h3><p>Комнаты и игроки</p></div>
-      <div class="card tile" onclick="tab('profile','* Твой профиль и постоянный ID.')"><h3>☺ ПРОФИЛЬ</h3><p>Ник, аватар и ID</p></div>
-      <div class="card tile" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')"><h3>♫ САУНДПАД</h3><p>Свои звуки</p></div>
-      <div class="card tile" onclick="tab('settings','* Цвета, фон и яркость.')"><h3>⚙ НАСТРОЙКИ</h3><p>Цвета и яркость</p></div>
-    </div></div>
-    <div id="tab-party" class="tab-page">
-      <div class="party-layout">
-        <div class="card">
-          <h3 style="font-size:11px;color:var(--ac);margin-top:0">* ИГРОКИ В СЕТИ *</h3>
-          <div id="online-users" class="list-col"></div>
-          <div id="dm-panel" style="display:none;margin-top:16px;border-top:1.5px dashed #444;padding-top:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span id="dm-title" style="font-size:9px;color:#50fa7b">ЧАТ</span>
-              <button class="btn b-red" style="padding:5px 8px" onclick="closeDm()">✖</button>
+    <div class="ut-bar"><span style="color:#f00">❤</span><span id="ut"></span></div>
+    <div id="call-banner" class="call-banner">
+      <span id="call-members-txt" style="font-size:9px;color:#50fa7b">🔊 В звонке</span>
+      <div>
+        <button class="btn" id="b-mute" onclick="toggleMute()">🎙 МИКР: ВКЛ</button>
+        <button class="btn b-red" onclick="leaveVoice()">📵 ЗАВЕРШИТЬ</button>
+      </div>
+      <div id="rem-aud"></div>
+    </div>
+    <div id="tab-friends" class="tab-page active">
+      <div class="messenger-grid">
+        <div class="glass side-panel">
+          <h4 style="font-size:10px;color:var(--ac);margin:0">* НАЙТИ ПО ID *</h4>
+          <div style="display:flex;gap:6px">
+            <input type="text" id="search-id" placeholder="Напр. 00001" style="margin:0" onkeydown="if(event.key==='Enter')searchPlayer()">
+            <button class="btn b-grn" onclick="searchPlayer()">🔍</button>
+          </div>
+          <div id="search-res"></div>
+          <h4 style="font-size:10px;color:var(--ac);margin:10px 0 0">* МОИ ДРУЗЬЯ *</h4>
+          <div id="friends-list" class="side-panel"></div>
+        </div>
+        <div class="glass main-panel">
+          <div id="empty-chat" style="margin:auto;text-align:center;color:#9aa3bd;font-size:9px;line-height:1.8">
+            🌙 Выбери друга слева, чтобы открыть чат или позвонить.
+          </div>
+          <div id="active-chat" style="display:none;flex-direction:column;height:100%">
+            <div class="chat-head">
+              <span id="chat-peer-name" style="font-size:11px;color:var(--ac)"></span>
+              <div>
+                <button class="btn b-grn" onclick="callFriend()">📞 ПОЗВОНИТЬ</button>
+                <button class="btn" onclick="inviteToParty()">📩 ЗВАТЬ В ПАТИ</button>
+              </div>
             </div>
-            <div id="dm-box" class="chat-box"></div>
-            <div style="display:flex;gap:6px">
-              <input type="text" id="dm-inp" placeholder="Сообщение..." style="margin:0;text-align:left" onkeydown="if(event.key==='Enter')sendDm()">
-              <button class="btn b-grn" onclick="sendDm()">➤</button>
+            <div id="chat-box" class="chat-box"></div>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="chat-inp" placeholder="Написать сообщение..." style="margin:0" onkeydown="if(event.key==='Enter')sendChat()">
+              <button class="btn b-grn" onclick="sendChat()">➤</button>
             </div>
           </div>
         </div>
-        <div class="card">
-          <h3 style="font-size:11px;color:var(--ac);margin-top:0">* МОЁ ПАТИ И ЛОББИ *</h3>
-          <div id="lobby-setup">
-            <input type="text" id="room-name" placeholder="Название своего пати...">
-            <br><button class="btn b-grn" onclick="createParty()">+ СОЗДАТЬ СВОЁ ПАТИ</button>
-            <h4 style="font-size:9px;color:var(--ac);margin:16px 0 8px">* ОТКРЫТЫЕ ПАТИ *</h4>
-            <div id="rooms-list" class="list-col"></div>
-          </div>
-          <div id="active-room" style="display:none">
-            <div id="cur-room-title" style="font-size:10px;color:#50fa7b;margin-bottom:10px"></div>
-            <button class="btn" id="b-mute" onclick="toggleMute()">🎙 МИКР: ВКЛ</button>
-            <button class="btn b-red" onclick="leaveVoice()">📵 ВЫЙТИ ИЗ ПАТИ</button>
-            <div id="voice-members" class="list-col"></div>
-            <div id="rem-aud"></div>
-          </div>
-        </div>
       </div>
     </div>
-    <div id="tab-profile" class="tab-page"><div class="card box" style="margin-top:0">
-      <div class="avatar-box" id="av-preview">🌙</div>
-      <div class="id-badge">ТВОЙ ID: <span id="my-id-show">...</span></div><br>
-      <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:12px">Путник</div>
-      <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updNick(this.value)"><br><br>
-      <label class="btn" style="display:inline-block">🖼 АВАТАР<input type="file" accept="image/*" style="display:none" onchange="loadAv(event)"></label>
+    <div id="tab-notifs" class="tab-page"><div class="glass" style="max-width:720px">
+      <h3 style="font-size:12px;color:var(--ac);margin-top:0">* УВЕДОМЛЕНИЯ *</h3>
+      <div id="notif-list"></div>
     </div></div>
-    <div id="tab-soundpad" class="tab-page"><div class="card box" style="margin-top:0;max-width:740px">
-      <h3 style="font-size:12px;color:var(--ac);margin-top:0">* САУНДПАД *</h3>
+    <div id="tab-soundpad" class="tab-page"><div class="glass" style="max-width:860px">
+      <h3 style="font-size:12px;color:var(--ac);margin-top:0">* САУНДПАД (СЛЫШНО В ЗВОНКЕ) *</h3>
       <div class="pad-grid" id="pad-list">
         <button class="pad-btn" onclick="tone(520,'square')">[1] ПИКСЕЛЬ</button>
         <button class="pad-btn" onclick="tone(220,'sawtooth')">[2] БАС</button>
         <button class="pad-btn" onclick="tone(880,'sine')">[3] ЛУНА</button>
       </div>
-      <div style="margin-top:18px;border-top:1.5px dashed #444;padding-top:14px">
+      <div style="margin-top:18px;border-top:1px solid rgba(255,255,255,.15);padding-top:14px">
         <label class="btn" style="display:inline-block">+ ДОБАВИТЬ ЗВУК<input type="file" accept="audio/*" style="display:none" onchange="addSnd(event)"></label>
       </div>
     </div></div>
+    <div id="tab-profile" class="tab-page"><div class="glass" style="max-width:520px">
+      <div style="display:flex;align-items:center;gap:18px;margin-bottom:16px">
+        <div class="avatar-box" id="av-preview">🌙</div>
+        <div>
+          <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:10px">Путник</div>
+          <div class="id-badge">ID: <span id="my-id-show">...</span></div>
+        </div>
+      </div>
+      <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updNick(this.value)"><br><br>
+      <label class="btn" style="display:inline-block">🖼 АВАТАР<input type="file" accept="image/*" style="display:none" onchange="loadAv(event)"></label>
+    </div></div>
     <div id="tab-settings" class="tab-page"><div class="set-grid">
-      <div class="card"><h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
+      <div class="glass"><h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
         <button class="btn b-org" onclick="setAc('#ff8c00')">Оранжевый</button>
         <button class="btn" onclick="setAc('#a8b2d1')">Лунный</button>
         <button class="btn b-grn" onclick="setAc('#50fa7b')">Изумруд</button><br><br>
         Свой: <input type="color" value="#a8b2d1" onchange="setAc(this.value)">
       </div>
-      <div class="card"><h4>2. ФОН</h4>
+      <div class="glass"><h4>2. ФОН</h4>
         <input type="color" value="#0b0c10" onchange="setBg(this.value)">
         <button class="btn" onclick="setBg('#0b0c10')">Сброс</button>
       </div>
-      <div class="card"><h4>3. ЯРКОСТЬ ФОНА: <span id="bg-v">100%</span></h4>
+      <div class="glass"><h4>3. ЯРКОСТЬ ФОНА: <span id="bg-v">100%</span></h4>
         <input type="range" id="sl-bg" min="20" max="150" value="100" oninput="setBgBr(this.value)">
       </div>
-      <div class="card"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
+      <div class="glass"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
         <input type="range" id="sl-ui" min="40" max="130" value="100" oninput="setUiBr(this.value)">
       </div>
     </div></div>
   </div>
-  <div id="invite-toast" class="card">
-    <div id="inv-text" style="font-size:9px;line-height:1.7;margin-bottom:10px;color:#50fa7b"></div>
-    <button class="btn b-grn" onclick="acceptInv()">✔ ПРИНЯТЬ</button>
-    <button class="btn b-red" onclick="declineInv()">✖ ОТКЛОНИТЬ</button>
+  <div id="ring-toast" class="glass">
+    <div id="ring-text" style="font-size:9px;line-height:1.7;margin-bottom:10px;color:#50fa7b"></div>
+    <button class="btn b-grn" onclick="answerCall()">📞 ОТВЕТИТЬ</button>
+    <button class="btn b-red" onclick="declineCall()">📵 СБРОСИТЬ</button>
   </div>
 </div>
 <script src="app.js"></script>
