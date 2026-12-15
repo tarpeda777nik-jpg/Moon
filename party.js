@@ -6,6 +6,17 @@ function loadJs(u) {
   return new Promise(r => { let s = document.createElement('script'); s.src = u; s.onload = r; document.head.appendChild(s); });
 }
 
+function el(tag, attrs, html) {
+  let d = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k, v]) => {
+    if (k === 'style') d.style.cssText = v;
+    else if (k === 'className') d.className = v;
+    else d.setAttribute(k, v);
+  });
+  if (html !== undefined) d.innerHTML = html;
+  return d;
+}
+
 async function initNet() {
   let g = 'https://www.gstatic.' + 'com/firebasejs/10.12.2/';
   await loadJs(g + 'firebase-app-compat.js');
@@ -45,14 +56,29 @@ function saveProfileNet() {
 async function searchPlayer() {
   let q = document.getElementById('search-id').value.replace('#', '').trim();
   let box = document.getElementById('search-res');
-  if (!q || q === myId) { box.innerHTML = '<span style="font-size:8px;color:#ff6b6b">* Введи чужой ID</span>'; return; }
+  box.innerHTML = '';
+  if (!q || q === myId) {
+    box.appendChild(el('span', { style: 'font-size:8px;color:#ff6b6b' }, '* Введи чужой ID'));
+    return;
+  }
   let snap = await db.ref('users/' + q).once('value');
   let u = snap.val();
-  if (!u) { box.innerHTML = '<span style="font-size:8px;color:#ff6b6b">* Игрок не найден</span>'; return; }
-  let avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
-  box.innerHTML = '<div class="friend-item" style="margin-top:8px"><span style="display:flex;align-items:center;gap:8px"><span class="mini-av">' + avHtml + '</span>' + u.n + '</span><button class="btn b-grn" onclick="sendFriendReq(\'' + u.id + '\')">+ В ДРУЗЬЯ</button></div>';
+  if (!u) {
+    box.appendChild(el('span', { style: 'font-size:8px;color:#ff6b6b' }, '* Игрок не найден'));
+    return;
+  }
+  let row = el('div', { className: 'friend-item', style: 'margin-top:8px' });
+  let left = el('span', { style: 'display:flex;align-items:center;gap:8px' });
+  let av = el('span', { className: 'mini-av' });
+  if (u.av) av.appendChild(el('img', { src: u.av })); else av.innerText = '🌙';
+  left.appendChild(av);
+  left.appendChild(document.createTextNode(u.n));
+  let btn = el('button', { className: 'btn b-grn' }, '+ В ДРУЗЬЯ');
+  btn.onclick = () => sendFriendReq(u.id);
+  row.appendChild(left);
+  row.appendChild(btn);
+  box.appendChild(row);
 }
-
 function sendFriendReq(toId) {
   db.ref('notifs/' + toId + '/fr_' + myId).set({ type: 'friend', from: myId, nick: st.l('nk') || 'Путник' });
   tp('* Запрос в друзья отправлен!');
@@ -69,16 +95,23 @@ function renderFriends() {
   if (!box) return;
   box.innerHTML = '';
   let arr = Object.values(friends);
-  if (!arr.length) { box.innerHTML = '<p style="font-size:8px;color:#9aa3bd">* Добавь друга по ID выше.</p>'; return; }
+  if (!arr.length) {
+    box.appendChild(el('p', { style: 'font-size:8px;color:#9aa3bd' }, '* Добавь друга по ID выше.'));
+    return;
+  }
   arr.forEach(f => {
     let u = usersCache[f.id] || f, on = !!onlineMap[f.id];
-    let avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
-    let d = document.createElement('div');
-    d.className = 'friend-item';
-    d.style.justifyContent = 'space-between';
-    d.innerHTML =
-      '<span style="display:flex;align-items:center;gap:8px"><span class="mini-av">' + avHtml + '</span><span class="dot ' + (on ? 'on' : '') + '"></span>' + u.n + '</span>' +
-      '<button class="btn b-grn" onclick="inviteFriendToCinema(\'' + f.id + '\')">🎬 В КИНО</button>';
+    let d = el('div', { className: 'friend-item', style: 'justify-content:space-between' });
+    let left = el('span', { style: 'display:flex;align-items:center;gap:8px' });
+    let av = el('span', { className: 'mini-av' });
+    if (u.av) av.appendChild(el('img', { src: u.av })); else av.innerText = '🌙';
+    left.appendChild(av);
+    left.appendChild(el('span', { className: 'dot ' + (on ? 'on' : '') }));
+    left.appendChild(document.createTextNode(u.n));
+    let btn = el('button', { className: 'btn b-grn' }, '🎬 В КИНО');
+    btn.onclick = () => inviteFriendToCinema(f.id);
+    d.appendChild(left);
+    d.appendChild(btn);
     box.appendChild(d);
   });
 }
@@ -100,13 +133,11 @@ function toggleCinFriends() {
   box.innerHTML = '';
   let arr = Object.values(friends);
   if (!arr.length) {
-    box.innerHTML = '<span style="font-size:8px;color:#9aa3bd">* У тебя пока нет друзей. Добавь их во вкладке ДРУЗЬЯ!</span>';
+    box.appendChild(el('span', { style: 'font-size:8px;color:#9aa3bd' }, '* У тебя пока нет друзей. Добавь их во вкладке ДРУЗЬЯ!'));
   }
   arr.forEach(f => {
     let u = usersCache[f.id] || f;
-    let b = document.createElement('button');
-    b.className = 'btn b-grn';
-    b.innerText = '+ ' + u.n;
+    let b = el('button', { className: 'btn b-grn' }, '+ ' + u.n);
     b.onclick = () => { inviteFriendToCinema(f.id); box.style.display = 'none'; };
     box.appendChild(b);
   });
@@ -118,27 +149,39 @@ function renderNotifs(data) {
   b.style.display = list.length ? 'inline-block' : 'none';
   b.innerText = list.length;
   let box = document.getElementById('notif-list');
-  box.innerHTML = list.length ? '' : '<p style="font-size:9px;color:#9aa3bd">* Новых уведомлений нет.</p>';
+  box.innerHTML = '';
+  if (!list.length) {
+    box.appendChild(el('p', { style: 'font-size:9px;color:#9aa3bd' }, '* Новых уведомлений нет.'));
+    return;
+  }
   list.forEach(([k, v]) => {
-    let d = document.createElement('div'); d.className = 'notif-item';
+    let d = el('div', { className: 'notif-item' });
+    let txt = el('span');
+    let btns = el('div');
+    let delBtn = el('button', { className: 'btn b-red' }, '✖');
+    delBtn.onclick = () => delNotif(k);
+
     if (v.type === 'friend') {
-      d.innerHTML = '<span>☺ Игрок <b>' + v.nick + '</b> хочет добавить вас в друзья!</span>' +
-        '<div><button class="btn b-grn" onclick="acceptFriend(\'' + k + '\',\'' + v.from + '\',\'' + v.nick + '\')">✔ ПРИНЯТЬ</button>' +
-        '<button class="btn b-red" onclick="delNotif(\'' + k + '\')">✖</button></div>';
+      txt.innerText = '☺ Игрок ' + v.nick + ' хочет добавить вас в друзья!';
+      let accBtn = el('button', { className: 'btn b-grn' }, '✔ ПРИНЯТЬ');
+      accBtn.onclick = () => acceptFriend(k, v.from, v.nick);
+      btns.appendChild(accBtn);
     } else if (v.type === 'cinema') {
-      d.innerHTML = '<span>🎬 <b>' + v.nick + '</b> зовёт в кинозал <b>#' + v.room + '</b>!</span>' +
-        '<div><button class="btn b-grn" onclick="acceptCinema(\'' + k + '\',\'' + v.room + '\')">✔ ВОЙТИ</button>' +
-        '<button class="btn b-red" onclick="delNotif(\'' + k + '\')">✖</button></div>';
+      txt.innerText = '🎬 ' + v.nick + ' зовёт в кинозал #' + v.room + '!';
+      let accBtn = el('button', { className: 'btn b-grn' }, '✔ ВОЙТИ');
+      accBtn.onclick = () => acceptCinema(k, v.room);
+      btns.appendChild(accBtn);
     } else {
-      d.innerHTML = '<span>🔔 ' + (v.text || v.nick || 'Новое уведомление') + '</span>' +
-        '<button class="btn b-red" onclick="delNotif(\'' + k + '\')">✖</button>';
+      txt.innerText = '🔔 ' + (v.text || v.nick || 'Новое уведомление');
     }
+    btns.appendChild(delBtn);
+    d.appendChild(txt);
+    d.appendChild(btns);
     box.appendChild(d);
   });
 }
 
 function delNotif(k) { db.ref('notifs/' + myId + '/' + k).remove(); }
-
 function createCinema() {
   let code = Math.random().toString(36).substring(2, 6).toUpperCase();
   db.ref('cinema/' + code + '/owner').set(myId);
@@ -187,14 +230,15 @@ function openCinema(code) {
     let ms = s.val() || {};
     let box = document.getElementById('cin-members');
     if (!box) return;
-    box.innerHTML = '<span style="font-size:8px;color:#9aa3bd">В ЗАЛЕ:</span>';
+    box.innerHTML = '';
+    box.appendChild(el('span', { style: 'font-size:8px;color:#9aa3bd' }, 'В ЗАЛЕ:'));
     Object.entries(ms).forEach(([id, m]) => {
       let u = usersCache[id] || m;
-      let avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
-      let crown = (id === cinOwner) ? ' 👑' : '';
-      let tag = document.createElement('span');
-      tag.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.07);padding:4px 8px;border-radius:8px;font-size:9px';
-      tag.innerHTML = '<span class="mini-av">' + avHtml + '</span>' + u.n + crown;
+      let tag = el('span', { style: 'display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.07);padding:4px 8px;border-radius:8px;font-size:9px' });
+      let av = el('span', { className: 'mini-av' });
+      if (u.av) av.appendChild(el('img', { src: u.av })); else av.innerText = '🌙';
+      tag.appendChild(av);
+      tag.appendChild(document.createTextNode(u.n + (id === cinOwner ? ' 👑' : '')));
       box.appendChild(tag);
     });
   });
@@ -229,9 +273,10 @@ function openCinema(code) {
     let box = document.getElementById('cin-msgs');
     box.innerHTML = '';
     Object.values(s.val() || {}).forEach(m => {
-      let d = document.createElement('div');
-      d.className = 'cin-msg';
-      d.innerHTML = '<b style="color:var(--ac)">' + m.n + ':</b> ' + m.t;
+      let d = el('div', { className: 'cin-msg' });
+      let b = el('b', { style: 'color:var(--ac)' }, m.n + ': ');
+      d.appendChild(b);
+      d.appendChild(document.createTextNode(m.t));
       box.appendChild(d);
     });
     box.scrollTop = box.scrollHeight;
@@ -245,132 +290,166 @@ function leaveCinema(silent) {
     cinRef.child('owner').off();
     cinRef.child('state').off();
     cinRef.child('chat').off();
-cinRef = null;
-}
-if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} }
-ytPlayer = null;
-cinCode = null;
-cinOwner = null;
-curVidUrl = '';
-document.getElementById('cin-screen').innerHTML = '* Вставь ссылку на видео сверху, чтобы начать просмотр.';
-document.getElementById('cin-invite-box').style.display = 'none';
-document.getElementById('cin-room').style.display = 'none';
-document.getElementById('cin-lobby').style.display = 'flex';
-if (!silent) tp('* Ты вышел из кинозала.');
+    cinRef = null;
+  }
+  if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} }
+  ytPlayer = null;
+  cinCode = null;
+  cinOwner = null;
+  curVidUrl = '';
+  let scr = document.getElementById('cin-screen');
+  scr.innerHTML = '';
+  scr.appendChild(el('p', { style: 'font-size:9px;color:#9aa3bd;margin:auto' }, '* Вставь ссылку на видео сверху, чтобы начать просмотр.'));
+  document.getElementById('cin-invite-box').style.display = 'none';
+  document.getElementById('cin-room').style.display = 'none';
+  document.getElementById('cin-lobby').style.display = 'flex';
+  if (!silent) tp('* Ты вышел из кинозала.');
 }
 function setCinemaVideo() {
-if (cinOwner !== myId) return tp('* Только создатель зала может менять видео!');
-let url = document.getElementById('cin-url').value.trim();
-if (!url || !cinRef) return;
-cinRef.child('state').set({ url: url, time: 0, paused: false, by: myId, ts: Date.now() });
+  if (cinOwner !== myId) return tp('* Только создатель зала может менять видео!');
+  let url = document.getElementById('cin-url').value.trim();
+  if (!url || !cinRef) return;
+  cinRef.child('state').set({ url: url, time: 0, paused: false, by: myId, ts: Date.now() });
 }
+
 function parseVideoEmbed(url) {
-let yt = url.match(/(?:youtu.be/|youtube.com(?:watch?v=|embed/|shorts/))([a-zA-Z0-9_-]{11})/);
-if (yt) return { type: 'yt', id: yt[1] };
-let vk = url.match(/vk(?:video)?.(?:com|ru)/video(-?\d+)_(\d+)/);
-if (vk) return { type: 'iframe', src: 'https://vk.' + 'com/video_ext.php?oid=' + vk[1] + '&id=' + vk[2] + '&autoplay=1' };
-let rt = url.match(/rutube.ru/video/([a-zA-Z0-9]+)/);
-if (rt) return { type: 'iframe', src: 'https://rutube.' + 'ru/play/embed/' + rt[1] };
-return { type: 'video', src: url };
+  try {
+    let u = new URL(url);
+    let h = u.hostname.replace('www.', '');
+    let parts = u.pathname.split('/').filter(Boolean);
+
+    if (h === 'youtu.be' && parts.at(0)) {
+      return { type: 'yt', id: parts.at(0) };
+    }
+    if (h.endsWith('youtube.com')) {
+      let vid = u.searchParams.get('v') || ((parts.at(0) === 'embed' || parts.at(0) === 'shorts') ? parts.at(1) : null);
+      if (vid) return { type: 'yt', id: vid };
+    }
+    if ((h === 'vk.com' || h === 'vkvideo.ru') && parts.at(0) && parts.at(0).startsWith('video')) {
+      let nums = parts.at(0).slice(5).split('_');
+      if (nums.length === 2) {
+        return { type: 'iframe', src: 'https://vk.' + 'com/video_ext.php?oid=' + nums.at(0) + '&id=' + nums.at(1) + '&autoplay=1' };
+      }
+    }
+    if (h === 'rutube.ru' && parts.at(0) === 'video' && parts.at(1)) {
+      return { type: 'iframe', src: 'https://rutube.' + 'ru/play/embed/' + parts.at(1) };
+    }
+  } catch (e) {}
+  return { type: 'video', src: url };
 }
+
 function renderCinemaPlayer(url) {
-let box = document.getElementById('cin-screen');
-let p = parseVideoEmbed(url);
-let isOwner = (cinOwner === myId);
-if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
-let bottomBar = !isOwner ? (
-'' +
-'👑 Управляет создатель зала' +
-'' +
-(p.type === 'video' ? '🔊 ' : '') +
-(p.type === 'yt' ? '🔊 ' : '') +
-'⛶' +
-'' +
-''
-) : '';
-if (p.type === 'yt') {
-box.innerHTML =
-'' +
-'' +
-'' +
-(!isOwner ? '' : '') +
-'' + bottomBar +
-'';
-const initYT = () => {
-ytPlayer = new YT.Player('yt-box', {
-videoId: p.id,
-playerVars: { autoplay: 1, controls: isOwner ? 1 : 0, disablekb: isOwner ? 0 : 1, rel: 0 },
-events: {
-onStateChange: e => {
-if (!isOwner || cinSyncLock || !cinRef) return;
-let paused = (e.data === 2);
-if (e.data === 1 || e.data === 2) {
-cinRef.child('state').update({ time: ytPlayer.getCurrentTime(), paused: paused, by: myId, ts: Date.now() });
+  let box = document.getElementById('cin-screen');
+  box.innerHTML = '';
+  let p = parseVideoEmbed(url);
+  let isOwner = (cinOwner === myId);
+  if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
+
+  let wrap = el('div', { style: 'width:100%;display:flex;flex-direction:column;position:relative' });
+  let stage = el('div', { style: 'position:relative;width:100%;height:360px' });
+
+  if (p.type === 'yt') {
+    stage.appendChild(el('div', { id: 'yt-box', style: 'width:100%;height:100%' }));
+    if (!isOwner) stage.appendChild(el('div', { style: 'position:absolute;inset:0;z-index:5;cursor:not-allowed' }));
+    wrap.appendChild(stage);
+  } else if (p.type === 'iframe') {
+    stage.appendChild(el('iframe', { src: p.src, allow: 'autoplay; fullscreen; encrypted-media', allowfullscreen: 'true' }));
+    if (!isOwner) stage.appendChild(el('div', { style: 'position:absolute;inset:0;z-index:5;cursor:not-allowed' }));
+    wrap.appendChild(stage);
+  } else {
+    let vAttrs = { id: 'cin-vid', src: p.src, autoplay: 'true', playsinline: 'true' };
+    if (isOwner) vAttrs.controls = 'true';
+    let v = el('video', vAttrs);
+    wrap.appendChild(v);
+    if (isOwner) {
+      const pushSync = () => {
+        if (cinSyncLock || !cinRef) return;
+        cinRef.child('state').update({ time: v.currentTime, paused: v.paused, by: myId, ts: Date.now() });
+      };
+      v.onplay = pushSync;
+      v.onpause = pushSync;
+      v.onseeked = pushSync;
+    }
+  }
+
+  if (!isOwner) {
+    let bar = el('div', { style: 'display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d101b;font-size:9px;width:100%' });
+    bar.appendChild(el('span', null, '👑 Управляет создатель зала'));
+    let right = el('div', { style: 'display:flex;align-items:center;gap:8px' });
+    if (p.type === 'video' || p.type === 'yt') {
+      let volSpan = el('span', null, '🔊 ');
+      let rng = el('input', { type: 'range', min: '0', max: '100', value: '100', style: 'width:80px' });
+      rng.oninput = () => {
+        if (p.type === 'video') { let v = document.getElementById('cin-vid'); if (v) v.volume = rng.value / 100; }
+        if (p.type === 'yt' && ytPlayer) ytPlayer.setVolume(rng.value);
+      };
+      volSpan.appendChild(rng);
+      right.appendChild(volSpan);
+    }
+    let fsBtn = el('button', { className: 'btn' }, '⛶');
+    fsBtn.onclick = () => box.requestFullscreen();
+    right.appendChild(fsBtn);
+    bar.appendChild(right);
+    wrap.appendChild(bar);
+  }
+
+  box.appendChild(wrap);
+
+  if (p.type === 'yt') {
+    const initYT = () => {
+      ytPlayer = new YT.Player('yt-box', {
+        videoId: p.id,
+        playerVars: { autoplay: 1, controls: isOwner ? 1 : 0, disablekb: isOwner ? 0 : 1, rel: 0 },
+        events: {
+          onStateChange: e => {
+            if (!isOwner || cinSyncLock || !cinRef) return;
+            let paused = (e.data === 2);
+            if (e.data === 1 || e.data === 2) {
+              cinRef.child('state').update({ time: ytPlayer.getCurrentTime(), paused: paused, by: myId, ts: Date.now() });
+            }
+          }
+        }
+      });
+    };
+    if (window.YT && window.YT.Player) initYT();
+    else {
+      window.onYouTubeIframeAPIReady = initYT;
+      if (!document.getElementById('yt-api-js')) {
+        let s = document.createElement('script');
+        s.id = 'yt-api-js';
+        s.src = 'https://www.youtube.' + 'com/iframe_api';
+        document.head.appendChild(s);
+      }
+    }
+  }
 }
-}
-}
-});
-};
-if (window.YT && window.YT.Player) initYT();
-else {
-window.onYouTubeIframeAPIReady = initYT;
-if (!document.getElementById('yt-api-js')) {
-let s = document.createElement('script');
-s.id = 'yt-api-js';
-s.src = 'https://www.youtube.' + 'com/iframe_api';
-document.head.appendChild(s);
-}
-}
-} else if (p.type === 'iframe') {
-box.innerHTML =
-'' +
-'' +
-'' +
-(!isOwner ? '' : '') +
-'' + bottomBar +
-'';
-} else {
-box.innerHTML =
-'' +
-'<video id="cin-vid" src="' + p.src + '" ' + (isOwner ? 'controls' : '') + ' autoplay playsinline>' +
-bottomBar +
-'';
-let v = document.getElementById('cin-vid');
-if (isOwner) {
-const pushSync = () => {
-if (cinSyncLock || !cinRef) return;
-cinRef.child('state').update({ time: v.currentTime, paused: v.paused, by: myId, ts: Date.now() });
-};
-v.onplay = pushSync;
-v.onpause = pushSync;
-v.onseeked = pushSync;
-}
-}
-}
+
 function sendCinemaChat() {
-let inp = document.getElementById('cin-chat-inp');
-let t = inp.value.trim();
-if (!t || !cinRef) return;
-inp.value = '';
-cinRef.child('chat').push({ n: st.l('nk') || 'Путник', t: t });
+  let inp = document.getElementById('cin-chat-inp');
+  let t = inp.value.trim();
+  if (!t || !cinRef) return;
+  inp.value = '';
+  cinRef.child('chat').push({ n: st.l('nk') || 'Путник', t: t });
 }
+
 async function saveAccPass() {
-let p = document.getElementById('my-pass-inp').value.trim();
-if (p.length < 4) return tp('* Пароль минимум 4 символа!');
-await db.ref('users/' + myId + '/pass').set(p);
-document.getElementById('my-pass-inp').value = '';
-tp('* Пароль аккаунта сохранён!');
+  let p = document.getElementById('my-pass-inp').value.trim();
+  if (p.length < 4) return tp('* Пароль минимум 4 символа!');
+  await db.ref('users/' + myId + '/pass').set(p);
+  document.getElementById('my-pass-inp').value = '';
+  tp('* Пароль аккаунта сохранён!');
 }
+
 async function switchAccount() {
-let nid = document.getElementById('login-uid').value.replace('#', '').trim();
-let p = document.getElementById('login-pass').value.trim();
-if (!nid || !p) return tp('* Введи ID и пароль!');
-let snap = await db.ref('users/' + nid).once('value');
-let u = snap.val();
-if (!u) return tp('* Аккаунт не найден!');
-if (!u.pass || u.pass !== p) return tp('* Неверный пароль!');
-st.s('uid', nid);
-if (u.n) st.s('nk', u.n);
-if (u.av) st.s('av', u.av);
-location.reload();
+  let nid = document.getElementById('login-uid').value.replace('#', '').trim();
+  let p = document.getElementById('login-pass').value.trim();
+  if (!nid || !p) return tp('* Введи ID и пароль!');
+  let snap = await db.ref('users/' + nid).once('value');
+  let u = snap.val();
+  if (!u) return tp('* Аккаунт не найден!');
+  if (!u.pass || u.pass !== p) return tp('* Неверный пароль!');
+  st.s('uid', nid);
+  if (u.n) st.s('nk', u.n);
+  if (u.av) st.s('av', u.av);
+  location.reload();
 }
