@@ -168,3 +168,73 @@ function answerCall() {
 }
 
 function declineCall() { db.ref('calls/' + myId).remove(); stopRinging(); }
+async function joinRoom(rm) {
+  if (curRoom) leaveVoice();
+  try { locStr = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { locStr = null; }
+  curRoom = rm;
+  document.getElementById('call-banner').style.display = 'flex';
+  document.getElementById('b-mute').style.display = locStr ? 'inline-block' : 'none';
+  rRef = db.ref('priv_rooms/' + rm);
+  let me = rRef.child('m/' + myId);
+  me.set({ n: st.l('nk') || 'Путник', id: myId }); me.onDisconnect().remove();
+  rRef.child('s/' + myId).onDisconnect().remove();
+  rRef.child('m').on('value', s => {
+    let ms = s.val() || {}, names = [];
+    Object.entries(ms).forEach(([id, m]) => {
+      names.push(m.n);
+      if (id !== myId && !peers[id] && myId > id) callP(id);
+    });
+    document.getElementById('call-members-txt').innerText = '🔊 В звонке: ' + names.join(', ');
+    Object.keys(peers).forEach(id => {
+      if (!ms[id]) { peers[id].close(); delete peers[id]; let a = document.getElementById('a_' + id); if (a) a.remove(); }
+    });
+  });
+  rRef.child('s/' + myId).on('child_added', async s => {
+    let m = s.val(), f = m.f; s.ref.remove();
+    if (!peers[f]) mkP(f);
+    let pc = peers[f];
+    if (m.sdp) {
+      await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+      if (m.sdp.type === 'offer') {
+        await pc.setLocalDescription(await pc.createAnswer());
+        rRef.child('s/' + f).push({ f: myId, sdp: pc.localDescription.toJSON() });
+      }
+    } else if (m.ice) await pc.addIceCandidate(new RTCIceCandidate(m.ice));
+  });
+}
+
+function mkP(id) {
+  let pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.' + 'com:19302' }] });
+  peers[id] = pc;
+  if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
+  if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
+  pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
+  pc.ontrack = e => {
+    let a = document.getElementById('a_' + id + '_' + e.track.id);
+    if (!a) { a = document.createElement('audio'); a.id = 'a_' + id + '_' + e.track.id; a.autoplay = true; document.getElementById('rem-aud').appendChild(a); }
+    a.srcObject = e.streams[0];
+  };
+  return pc;
+}
+
+async function callP(id) {
+  let pc = mkP(id);
+  await pc.setLocalDescription(await pc.createOffer());
+  rRef.child('s/' + id).push({ f: myId, sdp: pc.localDescription.toJSON() });
+}
+
+function toggleMute() {
+  if (!locStr) return; muted = !muted;
+  locStr.getAudioTracks().forEach(t => t.enabled = !muted);
+  document.getElementById('b-mute').innerText = muted ? '🔇 МИКР: ВЫКЛ' : '🎙 МИКР: ВКЛ';
+}
+
+function leaveVoice() {
+  if (dmWith) db.ref('calls/' + dmWith).remove();
+  if (rRef) { rRef.child('m/' + myId).remove(); rRef.child('s/' + myId).off(); rRef.child('m').off(); rRef = null; }
+  Object.values(peers).forEach(p => p.close()); peers = {};
+  if (locStr) { locStr.getTracks().forEach(t => t.stop()); locStr = null; }
+  curRoom = null; document.getElementById('rem-aud').innerHTML = '';
+  document.getElementById('call-banner').style.display = 'none';
+  tp('* Звонок завершён.');
+}
