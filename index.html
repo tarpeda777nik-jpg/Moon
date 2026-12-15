@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title>MOON</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0d101b">
 </head>
@@ -22,6 +22,8 @@
       <div class="glass navbar">
         <div style="font-size:15px;color:var(--ac)"><span class="moon-ico">🌙</span> MOON</div>
         <div>
+          <button class="btn" onclick="tab('cinema','* Совместный просмотр видео с чатом.')">🎬 КИНО</button>
+          <button class="btn" onclick="tab('friends','* Твои друзья и приглашения в зал.')">☺ ДРУЗЬЯ</button>
           <button class="btn" onclick="tab('profile','* Твой профиль и вечный ID.')">☻ ПРОФИЛЬ</button>
           <button class="btn" onclick="tab('notifs','* Входящие уведомления.')">🔔 УВЕДОМЛЕНИЯ<span id="notif-badge" class="badge-cnt">0</span></button>
           <button class="btn" onclick="tab('settings','* Настройки цвета, фона и яркости.')">⚙ НАСТРОЙКИ</button>
@@ -30,7 +32,56 @@
 
       <div class="ut-bar"><span style="color:#f00">♥</span><span id="ut"></span></div>
 
-      <div id="tab-profile" class="tab-page active"><div class="glass" style="max-width:520px">
+      <div id="tab-cinema" class="tab-page active"><div class="glass">
+        <div id="cin-lobby" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn b-grn" onclick="createCinema()">+ СОЗДАТЬ ЗАЛ</button>
+          <input id="cin-code-inp" placeholder="Код зала (4 буквы)..." style="width:180px;margin:0">
+          <button class="btn" onclick="joinCinema()">ВОЙТИ</button>
+        </div>
+
+        <div id="cin-room" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <span style="font-size:10px;color:var(--ac)">🎬 ЗАЛ: <b id="cin-room-id"></b></span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <button class="btn b-grn" onclick="toggleCinFriends()">+ ПОЗВАТЬ ДРУГА</button>
+              <button class="btn b-red" onclick="leaveCinema()">✖ ВЫЙТИ</button>
+            </div>
+          </div>
+
+          <div id="cin-invite-box" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding:8px;background:rgba(255,255,255,0.04);border-radius:10px"></div>
+
+          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+            <input id="cin-url" placeholder="Ссылка на YouTube, ВК, RuTube или .mp4..." style="flex:1;min-width:220px;margin:0">
+            <button class="btn b-org" onclick="setCinemaVideo()">▶ ВКЛЮЧИТЬ</button>
+          </div>
+
+          <div class="cin-grid">
+            <div class="cin-player" id="cin-screen">
+              <p style="font-size:9px;color:#9aa3bd;margin:auto">* Вставь ссылку на видео сверху, чтобы начать просмотр.</p>
+            </div>
+            <div class="cin-chat">
+              <div id="cin-msgs" class="cin-msgs"></div>
+              <div style="display:flex;gap:6px;margin-top:8px">
+                <input id="cin-chat-inp" placeholder="Сообщение..." style="flex:1;margin:0" onkeydown="if(event.key==='Enter')sendCinemaChat()">
+                <button class="btn" onclick="sendCinemaChat()">➤</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+
+      <div id="tab-friends" class="tab-page"><div class="glass" style="max-width:560px">
+        <h4 style="font-size:10px;color:var(--ac);margin-top:0">* НАЙТИ ПО ID</h4>
+        <div style="display:flex;gap:6px">
+          <input id="search-id" placeholder="Напр. 00001" style="flex:1;margin:0">
+          <button class="btn b-grn" onclick="searchPlayer()">🔍</button>
+        </div>
+        <div id="search-res"></div>
+        <h4 style="font-size:10px;color:var(--ac);margin-top:18px">* МОИ ДРУЗЬЯ</h4>
+        <div id="friends-list"></div>
+      </div></div>
+
+      <div id="tab-profile" class="tab-page"><div class="glass" style="max-width:520px">
         <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
           <div class="avatar-box" id="av-preview">🌙</div>
           <div>
@@ -77,7 +128,7 @@
     </div>
   </div>
   <script src="app.js"></script>
-  <script src="party.js?v=9"></script>
+  <script src="party.js?v=12"></script>
   <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
