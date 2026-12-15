@@ -291,4 +291,5 @@ async function switchAccount() {
   if (u.av) st.s('av', u.av);
   location.reload();
 }
+}
 
