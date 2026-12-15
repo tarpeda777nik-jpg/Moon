@@ -231,7 +231,27 @@ function setPeerVol(id, val) {
 }
 
 function mkP(id) {
-  let pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.' + 'com:19302' }] });
+  let pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:stun.l.google.' + 'com:19302' },
+      { urls: 'stun:stun.relay.metered.' + 'ca:80' },
+      {
+        urls: 'turn:global.relay.metered.' + 'ca:80',
+        username: 'e8dd65b92f62d3e365b807c9',
+        credential: '3k8+A0+8m9yH4W2W'
+      },
+      {
+        urls: 'turn:global.relay.metered.' + 'ca:443',
+        username: 'e8dd65b92f62d3e365b807c9',
+        credential: '3k8+A0+8m9yH4W2W'
+      },
+      {
+        urls: 'turns:global.relay.metered.' + 'ca:443?transport=tcp',
+        username: 'e8dd65b92f62d3e365b807c9',
+        credential: '3k8+A0+8m9yH4W2W'
+      }
+    ]
+  });
   peers[id] = pc; gainNodes[id] = [];
   if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
   if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
