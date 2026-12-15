@@ -71,3 +71,53 @@ input:focus{box-shadow:inset 0 5px 12px rgba(0,0,0,.75),0 0 0 2px var(--ac)}
   box-shadow: 0 0 14px var(--spk), inset 0 0 8px var(--spk);
   transform: scale(1.06);
 }
+.cin-grid {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .cin-grid { grid-template-columns: 1fr; }
+}
+.cin-player {
+  background: #070910;
+  border: 2px solid var(--ac);
+  border-radius: 12px;
+  min-height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+.cin-player iframe, .cin-player video {
+  width: 100%;
+  height: 360px;
+  border: none;
+  display: block;
+}
+.cin-chat {
+  background: rgba(10, 13, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  height: 360px;
+}
+.cin-msgs {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 9px;
+  line-height: 1.5;
+  padding-right: 4px;
+}
+.cin-msg {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 6px 8px;
+  border-radius: 8px;
+  word-break: break-word;
+}
