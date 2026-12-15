@@ -13,13 +13,22 @@ async function loadAll() {
   (await sDB.all()).forEach(x => mkBtn(x.id, x.n, x.b));
 }
 
+function enterApp(msg) {
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadAll(); initNet(); tp(msg);
+}
+
 function go() {
   if (document.getElementById('pw').value.trim() === 'moon777') {
-    document.getElementById('login').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    loadAll(); initNet(); tp('* Добро пожаловать в MOON.');
+    st.s('auth', '1');
+    enterApp('* Добро пожаловать в MOON.');
   } else document.getElementById('err').style.display = 'block';
 }
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (st.l('auth') === '1') enterApp('* С возвращением в MOON.');
+});
 
 function tp(t) {
   let e = document.getElementById('ut'), i = 0;
