@@ -44,8 +44,7 @@ async function initNet() {
 
 function saveProfileNet() {
   if (!db || !myId) return;
-  db.ref('users/' + myId).set({ n: st.l('nk') || 'Путник', id: myId, av: st.l('av') || '' });
-}
+db.ref('users/' + myId).update({ n: st.l('nk') || 'Путник', id: myId, av: st.l('av') || '' });
 
 async function searchPlayer() {
   let q = document.getElementById('search-id').value.replace('#', '').trim();
@@ -271,12 +270,22 @@ function leaveVoice() {
   document.getElementById('invite-drawer').style.display = 'none';
   tp('* Звонок завершён.');
 }
+async function saveAccPass() {
+  let p = document.getElementById('my-pass-inp').value.trim();
+  if (p.length < 4) return tp('* Пароль минимум 4 символа!');
+  await db.ref('users/' + myId + '/pass').set(p);
+  document.getElementById('my-pass-inp').value = '';
+  tp('* Пароль аккаунта сохранён!');
+}
+
 async function switchAccount() {
   let nid = document.getElementById('login-uid').value.replace('#', '').trim();
-  if (!nid) return tp('* Введи ID аккаунта!');
+  let p = document.getElementById('login-pass').value.trim();
+  if (!nid || !p) return tp('* Введи ID и пароль!');
   let snap = await db.ref('users/' + nid).once('value');
   let u = snap.val();
-  if (!u) return tp('* Аккаунт с таким ID не найден!');
+  if (!u) return tp('* Аккаунт не найден!');
+  if (!u.pass || u.pass !== p) return tp('* Неверный пароль!');
   st.s('uid', nid);
   if (u.n) st.s('nk', u.n);
   if (u.av) st.s('av', u.av);
