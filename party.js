@@ -247,21 +247,20 @@ function mkP(id) {
   let pc = new RTCPeerConnection({
     iceServers: [
       { urls: 'stun:stun.l.google.' + 'com:19302' },
-      { urls: 'stun:stun1.l.google.' + 'com:19302' },
       {
-        urls: 'turn:a.relay.metered.' + 'ca:80',
-        username: '83eebabf8b4cce9d5dbcb649',
-        credential: '2D7JvfkOQtBdYW3R'
+        urls: 'turn:global.relay.metered.' + 'ca:80',
+        username: '7b3065e2642dbbb6035a6966',
+        credential: 'ISTe8iXVQw5oMVwU'
       },
       {
-        urls: 'turn:a.relay.metered.' + 'ca:443',
-        username: '83eebabf8b4cce9d5dbcb649',
-        credential: '2D7JvfkOQtBdYW3R'
+        urls: 'turn:global.relay.metered.' + 'ca:443',
+        username: '7b3065e2642dbbb6035a6966',
+        credential: 'ISTe8iXVQw5oMVwU'
       },
       {
-        urls: 'turns:a.relay.metered.' + 'ca:443?transport=tcp',
-        username: '83eebabf8b4cce9d5dbcb649',
-        credential: '2D7JvfkOQtBdYW3R'
+        urls: 'turns:global.relay.metered.' + 'ca:443?transport=tcp',
+        username: '7b3065e2642dbbb6035a6966',
+        credential: 'ISTe8iXVQw5oMVwU'
       }
     ]
   });
@@ -280,7 +279,8 @@ function mkP(id) {
   };
 
   pc.ontrack = e => {
-    console.log('🎙 Пришёл голосовой поток от #' + id);
+    let stream = e.streams[0];
+    if (!stream) return;
     let a = document.getElementById('aud_' + id);
     if (!a) {
       a = document.createElement('audio');
@@ -288,12 +288,15 @@ function mkP(id) {
       a.autoplay = true;
       document.body.appendChild(a);
     }
-    a.srcObject = e.streams[0];
-    a.volume = Math.min(1, (peerVols[id] ?? 100) / 100);
-    a.play().catch(err => console.error('Ошибка запуска аудио:', err));
+    if (a.srcObject !== stream) {
+      a.srcObject = stream;
+      a.volume = Math.min(1, (peerVols[id] ?? 100) / 100);
+      a.play().catch(err => console.error('Ошибка запуска аудио:', err));
+    }
   };
   return pc;
 }
+
 async function callP(id) {
 let pc = mkP(id);
 await pc.setLocalDescription(await pc.createOffer());
