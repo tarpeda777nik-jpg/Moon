@@ -3,46 +3,59 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MOON</title>
-<link href="https://googleapis.com" rel="stylesheet">
+<link rel="stylesheet" href="https://googleapis.com">
 <script src="https://gstatic.com"></script>
 <script src="https://gstatic.com"></script>
 <style>
 :root{--ac:#a8b2d1;--bg:#0b0c10;--bg-br:100%;--ui-br:100%}*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#050608;color:#fff;font-family:'Press Start 2P',monospace;overflow-x:hidden;user-select:none}
-#bg-layer{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(2px 2px at 15% 25%,#fff,transparent),radial-gradient(2px 2px at 45% 75%,var(--ac),transparent),radial-gradient(1.5px 1.5px at 75% 20%,#fff,transparent),radial-gradient(2px 2px at 85% 65%,var(--ac),transparent);background-size:400px 400px;filter:brightness(var(--bg-br));animation:bgDrift 25s linear infinite;z-index:0}
+body{margin:0;min-height:100vh;background:#050608;color:#eef1f8;font-family:'Press Start 2P',monospace;overflow-x:hidden;user-select:none}
+#bg-layer{position:fixed;inset:0;background-color:var(--bg);background-image:radial-gradient(2px 2px at 15% 25%,#fff,transparent),radial-gradient(2px 2px at 45% 75%,var(--ac),transparent),radial-gradient(1.5px 1.5px at 75% 20%,#fff,transparent),radial-gradient(2px 2px at 85% 65%,var(--ac),transparent);background-size:400px 400px;filter:brightness(var(--bg-br));animation:bgDrift 28s linear infinite;z-index:0}
 @keyframes bgDrift{0%{background-position:0 0}100%{background-position:400px 400px}}
-@keyframes floatMoon{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
-@keyframes popIn{0%{opacity:0;transform:scale(.95)}100%{opacity:1;transform:scale(1)}}
+@keyframes floatMoon{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes popIn{0%{opacity:0;transform:translateY(8px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
 #ui-layer{position:relative;z-index:1;padding:20px;filter:brightness(var(--ui-br))}
 button,input{font-family:'Press Start 2P',monospace}
-.box{max-width:520px;margin:40px auto;background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:24px;text-align:center;animation:popIn .4s ease}
-input[type=password],input[type=text]{width:88%;padding:12px;margin:12px 0;border:3px solid var(--ac);background:#07080a;color:#fff;font-size:11px;text-align:center;outline:none}
-.btn{background:#0a0b0f;color:#fff;border:3px solid var(--ac);padding:10px 14px;font-size:10px;cursor:pointer;margin:4px;transition:.15s}
-.btn:hover{background:var(--ac);color:#0a0b0f}
-.b-grn{border-color:#50fa7b;color:#50fa7b}.b-red{border-color:#ff5555;color:#ff5555}.b-org{border-color:#ff8c00;color:#ff8c00}
-#app{display:none;max-width:860px;margin:0 auto}
-.navbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:12px 18px;margin-bottom:18px}
+.card{background:rgba(15,17,26,.85);backdrop-filter:blur(12px);border:2px solid var(--ac);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 18px rgba(168,178,209,.08);animation:popIn .35s ease}
+.box{max-width:500px;margin:45px auto;text-align:center}
+input[type=password],input[type=text]{width:90%;padding:13px;margin:10px 0;border:2px solid var(--ac);border-radius:12px;background:rgba(8,9,14,.9);color:#fff;font-size:10px;text-align:center;outline:none;transition:.2s}
+input:focus{box-shadow:0 0 14px var(--ac)}
+.btn{background:rgba(22,25,38,.95);color:#fff;border:2px solid var(--ac);border-radius:12px;padding:10px 14px;font-size:9px;cursor:pointer;margin:3px;transition:.2s}
+.btn:hover{background:var(--ac);color:#0b0c10;transform:translateY(-2px)}
+.b-grn{border-color:#50fa7b;color:#50fa7b}.b-grn:hover{background:#50fa7b;color:#050608}
+.b-red{border-color:#ff5555;color:#ff5555}.b-red:hover{background:#ff5555;color:#fff}
+.b-org{border-color:#ff8c00;color:#ff8c00}.b-org:hover{background:#ff8c00;color:#050608}
+#app{display:none;max-width:960px;margin:0 auto}
+.navbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding:14px 20px}
 .moon-ico{display:inline-block;animation:floatMoon 3.5s ease-in-out infinite}
-.ut-dialog{background:#000;border:4px solid #fff;padding:16px;margin-bottom:20px;text-align:left;font-size:11px;line-height:1.8;min-height:68px;display:flex;align-items:center;gap:12px}
+.ut-dialog{background:rgba(8,9,14,.9);border:2px solid rgba(255,255,255,.7);border-radius:16px;padding:14px 18px;margin-bottom:20px;text-align:left;font-size:10px;line-height:1.8;min-height:60px;display:flex;align-items:center;gap:12px}
 .tab-page{display:none}.tab-page.active{display:block;animation:popIn .3s ease}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.tile{background:rgba(10,11,15,.92);border:4px solid var(--ac);padding:24px 16px;text-align:center;cursor:pointer}
-.tile:hover{transform:translateY(-4px);box-shadow:0 0 18px var(--ac)}
-.avatar-box{width:90px;height:90px;margin:0 auto 14px;border:4px solid var(--ac);background:#14161f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.tile{text-align:center;cursor:pointer;transition:.25s;padding:26px 16px}
+.tile:hover{transform:translateY(-5px);box-shadow:0 12px 28px rgba(0,0,0,.6),0 0 20px var(--ac)}
+.tile h3{font-size:11px;color:var(--ac);margin:10px 0 8px}.tile p{font-size:8px;color:#9aa3bd;margin:0}
+.avatar-box{width:92px;height:92px;margin:0 auto 14px;border:3px solid var(--ac);border-radius:50%;background:#14161f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:32px}
 .avatar-box img{width:100%;height:100%;object-fit:cover}
-.pad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
-.pad-btn{background:#11131a;border:3px solid var(--ac);color:#fff;padding:16px 8px;font-size:10px;cursor:pointer}
+.id-badge{display:inline-block;background:rgba(168,178,209,.15);border:1.5px solid var(--ac);border-radius:10px;padding:8px 14px;font-size:10px;color:var(--ac);margin-bottom:12px}
+.party-layout{display:grid;grid-template-columns:1.1fr 1.3fr;gap:16px}
+@media(max-width:740px){.party-layout{grid-template-columns:1fr}}
+.list-col{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.m-card{border:1.5px solid #50fa7b;background:rgba(16,32,24,.75);border-radius:12px;padding:10px 12px;font-size:9px;color:#50fa7b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.room-card{border:1.5px solid var(--ac);background:rgba(20,23,36,.8);border-radius:12px;padding:10px 12px;font-size:9px;display:flex;justify-content:space-between;align-items:center}
+.pad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.pad-btn{background:rgba(20,23,36,.9);border:2px solid var(--ac);border-radius:12px;color:#fff;padding:15px 10px;font-size:9px;cursor:pointer}
 .pad-btn:hover{background:var(--ac);color:#000}
-.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;text-align:left}
-.set-card{background:rgba(10,11,15,.95);border:3px solid var(--ac);padding:16px;font-size:10px;line-height:1.7}
-.party-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
-.m-card{border:3px solid #50fa7b;background:#0a140f;padding:10px 14px;font-size:10px;color:#50fa7b}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+#invite-toast{position:fixed;bottom:22px;right:22px;z-index:99;max-width:360px;display:none;border-color:#50fa7b;box-shadow:0 0 25px rgba(80,250,123,.4)}
+.chat-box{height:240px;overflow-y:auto;background:rgba(7,8,12,.85);border:1.5px solid var(--ac);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.msg{padding:8px 12px;border-radius:10px;font-size:9px;line-height:1.6;max-width:82%;word-break:break-word}
+.msg-me{background:rgba(168,178,209,.22);border:1px solid var(--ac);align-self:flex-end}
+.msg-ot{background:rgba(80,250,123,.14);border:1px solid #50fa7b;align-self:flex-start}
 </style>
 </head>
 <body>
 <div id="bg-layer"></div>
 <div id="ui-layer">
-  <div id="login" class="box">
+  <div id="login" class="card box">
     <div class="moon-ico" style="font-size:40px">🌙</div>
     <h2 style="color:var(--ac);font-size:14px">* ВХОД В MOON *</h2>
     <input type="password" id="pw" placeholder="***" onkeydown="if(event.key==='Enter')go()">
@@ -50,256 +63,219 @@ input[type=password],input[type=text]{width:88%;padding:12px;margin:12px 0;borde
     <p id="err" style="color:#ff5555;font-size:9px;display:none">* Доступ запрещен!</p>
   </div>
   <div id="app">
-    <div class="navbar">
+    <div class="card navbar">
       <div style="font-size:15px;color:var(--ac)"><span class="moon-ico">🌙</span> MOON</div>
       <div>
         <button class="btn" onclick="tab('home','* Главное меню MOON.')">⌂ МЕНЮ</button>
-        <button class="btn" onclick="tab('party','* Пати-комната и друзья онлайн.')">☎ ПАТИ</button>
-        <button class="btn" onclick="tab('profile','* Настройка ника и аватарки.')">☺ ПРОФИЛЬ</button>
+        <button class="btn" onclick="tab('party','* Пати-комнаты, игроки онлайн и чаты.')">☎ ПАТИ</button>
+        <button class="btn" onclick="tab('profile','* Твой профиль и постоянный ID.')">☺ ПРОФИЛЬ</button>
         <button class="btn" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')">♫ ЗВУКИ</button>
         <button class="btn" onclick="tab('settings','* Цвета, фон и яркость.')">⚙ НАСТРОЙКИ</button>
       </div>
     </div>
     <div class="ut-dialog"><span style="color:#f00">❤</span><span id="ut"></span></div>
     <div id="tab-home" class="tab-page active"><div class="grid">
-      <div class="tile" onclick="tab('party','* Пати-комната и друзья онлайн.')"><h3>☎ ПАТИ</h3><p>Звонки и друзья</p></div>
-      <div class="tile" onclick="tab('profile','* Настройка ника и аватарки.')"><h3>☺ ПРОФИЛЬ</h3><p>Ник и аватарка</p></div>
-      <div class="tile" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')"><h3>♫ САУНДПАД</h3><p>Свои звуки</p></div>
-      <div class="tile" onclick="tab('settings','* Цвета, фон и яркость.')"><h3>⚙ НАСТРОЙКИ</h3><p>Цвета и яркость</p></div>
+      <div class="card tile" onclick="tab('party','* Пати-комнаты, игроки онлайн и чаты.')"><h3>☎ ПАТИ И ЧАТ</h3><p>Комнаты и игроки</p></div>
+      <div class="card tile" onclick="tab('profile','* Твой профиль и постоянный ID.')"><h3>☺ ПРОФИЛЬ</h3><p>Ник, аватар и ID</p></div>
+      <div class="card tile" onclick="tab('soundpad','* Саундпад с безлимитной памятью.')"><h3>♫ САУНДПАД</h3><p>Свои звуки</p></div>
+      <div class="card tile" onclick="tab('settings','* Цвета, фон и яркость.')"><h3>⚙ НАСТРОЙКИ</h3><p>Цвета и яркость</p></div>
     </div></div>
-    <div id="tab-party" class="tab-page"><div class="box" style="margin-top:0;max-width:740px">
-      <h3 style="font-size:12px;color:var(--ac)">* ОНЛАЙН В MOON *</h3><div id="online-users" class="party-list"></div>
-      <div style="margin-top:18px;border-top:2px dashed #333;padding-top:14px">
-        <h4 style="font-size:10px;color:var(--ac)">* ГОЛОСОВОЕ ПАТИ (ШУМОПОДАВЛЕНИЕ ВКЛ) *</h4>
-        <input type="text" id="room-id" value="moon-party" style="max-width:240px"><br>
-        <button class="btn b-grn" id="b-join" onclick="joinVoice()">🎙 ВОЙТИ</button>
-        <button class="btn" id="b-mute" style="display:none" onclick="toggleMute()">🎙 МИКР: ВКЛ</button>
-        <button class="btn b-red" id="b-leave" style="display:none" onclick="leaveVoice()">📵 ВЫЙТИ</button>
-        <div id="voice-members" class="party-list"></div><div id="rem-aud"></div>
+    <div id="tab-party" class="tab-page">
+      <div class="party-layout">
+        <div class="card">
+          <h3 style="font-size:11px;color:var(--ac);margin-top:0">* ИГРОКИ В СЕТИ *</h3>
+          <div id="online-users" class="list-col"></div>
+          <div id="dm-panel" style="display:none;margin-top:16px;border-top:1.5px dashed #444;padding-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span id="dm-title" style="font-size:9px;color:#50fa7b">ЧАТ</span>
+              <button class="btn b-red" style="padding:5px 8px" onclick="closeDm()">✖</button>
+            </div>
+            <div id="dm-box" class="chat-box"></div>
+            <div style="display:flex;gap:6px">
+              <input type="text" id="dm-inp" placeholder="Сообщение..." style="margin:0;text-align:left" onkeydown="if(event.key==='Enter')sendDm()">
+              <button class="btn b-grn" onclick="sendDm()">➤</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:11px;color:var(--ac);margin-top:0">* МОЁ ПАТИ И ЛОББИ *</h3>
+          <div id="lobby-setup">
+            <input type="text" id="room-name" placeholder="Название своего пати...">
+            <br><button class="btn b-grn" onclick="createParty()">+ СОЗДАТЬ СВОЁ ПАТИ</button>
+            <h4 style="font-size:9px;color:var(--ac);margin:16px 0 8px">* ОТКРЫТЫЕ ПАТИ *</h4>
+            <div id="rooms-list" class="list-col"></div>
+          </div>
+          <div id="active-room" style="display:none">
+            <div id="cur-room-title" style="font-size:10px;color:#50fa7b;margin-bottom:10px"></div>
+            <button class="btn" id="b-mute" onclick="toggleMute()">🎙 МИКР: ВКЛ</button>
+            <button class="btn b-red" onclick="leaveVoice()">📵 ВЫЙТИ ИЗ ПАТИ</button>
+            <div id="voice-members" class="list-col"></div>
+            <div id="rem-aud"></div>
+          </div>
+        </div>
       </div>
-    </div></div>
-    <div id="tab-profile" class="tab-page"><div class="box" style="margin-top:0">
+    </div>
+    <div id="tab-profile" class="tab-page"><div class="card box" style="margin-top:0">
       <div class="avatar-box" id="av-preview">🌙</div>
-      <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:14px">Путник</div>
+      <div class="id-badge">ТВОЙ ID: <span id="my-id-show">...</span></div><br>
+      <div id="nick-display" style="font-size:13px;color:var(--ac);margin-bottom:12px">Путник</div>
       <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updNick(this.value)"><br><br>
       <label class="btn" style="display:inline-block">🖼 АВАТАР<input type="file" accept="image/*" style="display:none" onchange="loadAv(event)"></label>
     </div></div>
-    <div id="tab-soundpad" class="tab-page"><div class="box" style="margin-top:0;max-width:740px">
-      <h3 style="font-size:12px;color:var(--ac)">* САУНДПАД *</h3>
+    <div id="tab-soundpad" class="tab-page"><div class="card box" style="margin-top:0;max-width:740px">
+      <h3 style="font-size:12px;color:var(--ac);margin-top:0">* САУНДПАД *</h3>
       <div class="pad-grid" id="pad-list">
         <button class="pad-btn" onclick="tone(520,'square')">[1] ПИКСЕЛЬ</button>
         <button class="pad-btn" onclick="tone(220,'sawtooth')">[2] БАС</button>
         <button class="pad-btn" onclick="tone(880,'sine')">[3] ЛУНА</button>
       </div>
-      <div style="margin-top:18px;border-top:2px dashed #333;padding-top:14px">
+      <div style="margin-top:18px;border-top:1.5px dashed #444;padding-top:14px">
         <label class="btn" style="display:inline-block">+ ДОБАВИТЬ ЗВУК<input type="file" accept="audio/*" style="display:none" onchange="addSnd(event)"></label>
       </div>
     </div></div>
     <div id="tab-settings" class="tab-page"><div class="set-grid">
-      <div class="set-card"><h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
+      <div class="card"><h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
         <button class="btn b-org" onclick="setAc('#ff8c00')">Оранжевый</button>
         <button class="btn" onclick="setAc('#a8b2d1')">Лунный</button>
         <button class="btn b-grn" onclick="setAc('#50fa7b')">Изумруд</button><br><br>
         Свой: <input type="color" value="#a8b2d1" onchange="setAc(this.value)">
       </div>
-      <div class="set-card"><h4>2. ФОН</h4>
+      <div class="card"><h4>2. ФОН</h4>
         <input type="color" value="#0b0c10" onchange="setBg(this.value)">
         <button class="btn" onclick="setBg('#0b0c10')">Сброс</button>
       </div>
-      <div class="set-card"><h4>3. ЯРКОСТЬ ФОНА: <span id="bg-v">100%</span></h4>
+      <div class="card"><h4>3. ЯРКОСТЬ ФОНА: <span id="bg-v">100%</span></h4>
         <input type="range" id="sl-bg" min="20" max="150" value="100" oninput="setBgBr(this.value)">
       </div>
-      <div class="set-card"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
+      <div class="card"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
         <input type="range" id="sl-ui" min="40" max="130" value="100" oninput="setUiBr(this.value)">
       </div>
     </div></div>
   </div>
+  <div id="invite-toast" class="card">
+    <div id="inv-text" style="font-size:9px;line-height:1.7;margin-bottom:10px;color:#50fa7b"></div>
+    <button class="btn b-grn" onclick="acceptInv()">✔ ПРИНЯТЬ</button>
+    <button class="btn b-red" onclick="declineInv()">✖ ОТКЛОНИТЬ</button>
+  </div>
 </div>
 <script>
-firebase.initializeApp({
-  apiKey: "AIzaSyA4jb1vmx7Yh5b2EWv80fOn3IaKlXC6Kgo",
-  authDomain: "https://firebaseapp.com",
-  databaseURL: "https://firebaseio.com",
-  projectId: "moon-bf07e",
-  storageBucket: "moon-bf07e.firebasestorage.app",
-  messagingSenderId: "362123155032",
-  appId: "1:362123155032:web:a0dcf889b105e396155c2d"
-});
-const db = firebase.database();
-const myId = 'u_' + Math.random().toString(36).slice(2, 9);
-const st = {
-  s(k, v) { try { localStorage.setItem('moon_' + k, v); } catch (e) {} },
-  l(k) { return localStorage.getItem('moon_' + k); }
+const st={s(k,v){try{localStorage.setItem('moon_'+k,v)}catch(e){}},l(k){return localStorage.getItem('moon_'+k)}};
+const sDB={
+  o(){return new Promise((r,j)=>{let q=indexedDB.open('MoonSnd',1);q.onupgradeneeded=e=>e.target.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});q.onsuccess=e=>r(e.target.result);q.onerror=e=>j(e.target.error)})},
+  async add(n,b){let d=await this.o();return new Promise(r=>{let q=d.transaction('s','readwrite').objectStore('s').add({n,b});q.onsuccess=()=>r(q.result)})},
+  async all(){let d=await this.o();return new Promise(r=>{let q=d.transaction('s','readonly').objectStore('s').getAll();q.onsuccess=()=>r(q.result)})},
+  async del(id){let d=await this.o();return new Promise(r=>{let q=d.transaction('s','readwrite').objectStore('s').delete(id);q.onsuccess=()=>r()})}
 };
-const sDB = {
-  o() {
-    return new Promise((r, j) => {
-      let q = indexedDB.open('MoonSnd', 1);
-      q.onupgradeneeded = e => e.target.result.createObjectStore('s', { keyPath: 'id', autoIncrement: true });
-      q.onsuccess = e => r(e.target.result);
-      q.onerror = e => j(e.target.error);
-    });
-  },
-  async add(n, b) {
-    let d = await this.o();
-    return new Promise(r => { let q = d.transaction('s', 'readwrite').objectStore('s').add({ n, b }); q.onsuccess = () => r(q.result); });
-  },
-  async all() {
-    let d = await this.o();
-    return new Promise(r => { let q = d.transaction('s', 'readonly').objectStore('s').getAll(); q.onsuccess = () => r(q.result); });
-  },
-  async del(id) {
-    let d = await this.o();
-    return new Promise(r => { let q = d.transaction('s', 'readwrite').objectStore('s').delete(id); q.onsuccess = () => r(); });
+let db=null,myId=st.l('uid')||'',curRoom=null,dmWith=null,dmRef=null,pendInv=null;
+async function loadAll(){
+  let ac=st.l('ac');if(ac)document.documentElement.style.setProperty('--ac',ac);
+  let bg=st.l('bg');if(bg)document.documentElement.style.setProperty('--bg',bg);
+  let bb=st.l('bb');if(bb){document.documentElement.style.setProperty('--bg-br',bb+'%');document.getElementById('bg-v').innerText=bb+'%';document.getElementById('sl-bg').value=bb}
+  let ub=st.l('ub');if(ub){document.documentElement.style.setProperty('--ui-br',ub+'%');document.getElementById('ui-v').innerText=ub+'%';document.getElementById('sl-ui').value=ub}
+  let nk=st.l('nk');if(nk){document.getElementById('nick-display').innerText=nk;document.getElementById('nick-input').value=nk}
+  let av=st.l('av');if(av)document.getElementById('av-preview').innerHTML='<img src="'+av+'">';
+  (await sDB.all()).forEach(x=>mkBtn(x.id,x.n,x.b));
+}
+async function initNet(){
+  if(typeof firebase==='undefined')return;
+  firebase.initializeApp({apiKey:"AIzaSyA4jb1vmx7Yh5b2EWv80fOn3IaKlXC6Kgo",authDomain:"https://firebaseapp.com",databaseURL:"https://firebaseio.com",projectId:"moon-bf07e",storageBucket:"moon-bf07e.firebasestorage.app",messagingSenderId:"362123155032",appId:"1:362123155032:web:a0dcf889b105e396155c2d"});
+  db=firebase.database();
+  if(!myId){
+    let snap=await db.ref('meta/count').transaction(c=>(c||0)+1);
+    myId=String(snap.snapshot.val()).padStart(5,'0');
+    st.s('uid',myId);
   }
-};
-async function loadAll() {
-  let ac = st.l('ac'); if (ac) document.documentElement.style.setProperty('--ac', ac);
-  let bg = st.l('bg'); if (bg) document.documentElement.style.setProperty('--bg', bg);
-  let bb = st.l('bb'); if (bb) { document.documentElement.style.setProperty('--bg-br', bb + '%'); document.getElementById('bg-v').innerText = bb + '%'; document.getElementById('sl-bg').value = bb; }
-  let ub = st.l('ub'); if (ub) { document.documentElement.style.setProperty('--ui-br', ub + '%'); document.getElementById('ui-v').innerText = ub + '%'; document.getElementById('sl-ui').value = ub; }
-  let nk = st.l('nk'); if (nk) { document.getElementById('nick-display').innerText = nk; document.getElementById('nick-input').value = nk; }
-  let av = st.l('av'); if (av) document.getElementById('av-preview').innerHTML = '<img src="' + av + '">';
-  (await sDB.all()).forEach(x => mkBtn(x.id, x.n, x.b));
-}
-function go() {
-  if (document.getElementById('pw').value.trim() === 'moon777') {
-    document.getElementById('login').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    loadAll(); initOnline(); tp('* Добро пожаловать в MOON.');
-  } else document.getElementById('err').style.display = 'block';
-}
-function tp(t) {
-  let e = document.getElementById('ut'), i = 0;
-  e.innerHTML = ''; clearInterval(window.tm);
-  window.tm = setInterval(() => { i < t.length ? e.innerHTML += t[i++] : clearInterval(window.tm); }, 28);
-}
-function tab(id, m) {
-  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active'); tp(m);
-}
-function setAc(c) { document.documentElement.style.setProperty('--ac', c); st.s('ac', c); }
-function setBg(c) { document.documentElement.style.setProperty('--bg', c); st.s('bg', c); }
-function setBgBr(v) { document.documentElement.style.setProperty('--bg-br', v + '%'); document.getElementById('bg-v').innerText = v + '%'; st.s('bb', v); }
-function setUiBr(v) { document.documentElement.style.setProperty('--ui-br', v + '%'); document.getElementById('ui-v').innerText = v + '%'; st.s('ub', v); }
-function updNick(v) {
-  let n = v.trim() || 'Путник';
-  document.getElementById('nick-display').innerText = n; st.s('nk', n);
-  db.ref('online/' + myId + '/n').set(n);
-}
-function loadAv(e) {
-  let f = e.target.files[0]; if (!f) return;
-  let r = new FileReader();
-  r.onload = v => { document.getElementById('av-preview').innerHTML = '<img src="' + v.target.result + '">'; st.s('av', v.target.result); };
-  r.readAsDataURL(f);
-}
-function initOnline() {
-  let r = db.ref('online/' + myId);
-  r.set({ n: st.l('nk') || 'Путник' }); r.onDisconnect().remove();
-  db.ref('online').on('value', s => {
-    let b = document.getElementById('online-users'); b.innerHTML = '';
-    Object.entries(s.val() || {}).forEach(([id, u]) => {
-      let d = document.createElement('div'); d.className = 'm-card';
-      d.innerText = '● ' + u.n + (id === myId ? ' (Ты)' : ''); b.appendChild(d);
-    });
-  });
-}
-let locStr = null, peers = {}, rRef = null, muted = false;
-async function joinVoice() {
-  let rm = document.getElementById('room-id').value.trim() || 'moon-party';
-  try {
-    locStr = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true } });
-  } catch (e) { tp('* Разреши микрофон!'); return; }
-  document.getElementById('b-join').style.display = 'none';
-  document.getElementById('b-mute').style.display = 'inline-block';
-  document.getElementById('b-leave').style.display = 'inline-block';
-  tp('* Канал: ' + rm);
-  rRef = db.ref('rooms/' + rm);
-  let me = rRef.child('m/' + myId);
-  me.set({ n: st.l('nk') || 'Путник' }); me.onDisconnect().remove();
-  rRef.child('s/' + myId).onDisconnect().remove();
-  rRef.child('m').on('value', s => {
-    let ms = s.val() || {}, b = document.getElementById('voice-members'); b.innerHTML = '';
-    Object.entries(ms).forEach(([id, m]) => {
-      let d = document.createElement('div'); d.className = 'm-card';
-      d.innerText = '🎙 ' + m.n; b.appendChild(d);
-      if (id !== myId && !peers[id] && myId > id) callP(id);
-    });
-    Object.keys(peers).forEach(id => {
-      if (!ms[id]) { peers[id].close(); delete peers[id]; let a = document.getElementById('a_' + id); if (a) a.remove(); }
-    });
-  });
-  rRef.child('s/' + myId).on('child_added', async s => {
-    let m = s.val(), f = m.f; s.ref.remove();
-    if (!peers[f]) mkP(f);
-    let pc = peers[f];
-    if (m.sdp) {
-      await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
-      if (m.sdp.type === 'offer') {
-        await pc.setLocalDescription(await pc.createAnswer());
-        rRef.child('s/' + f).push({ f: myId, sdp: pc.localDescription.toJSON() });
+  document.getElementById('my-id-show').innerText='#'+myId;
+  let r=db.ref('online/'+myId);
+  r.set({n:st.l('nk')||'Путник',id:myId});r.onDisconnect().remove();
+  db.ref('online').on('value',s=>{
+    let b=document.getElementById('online-users');b.innerHTML='';
+    Object.values(s.val()||{}).forEach(u=>{
+      let d=document.createElement('div');d.className='m-card';
+      let left=document.createElement('span');left.innerText='● '+u.n+' (#'+u.id+')'+(u.id===myId?' [Ты]':'');
+      d.appendChild(left);
+      if(u.id!==myId){
+        let btns=document.createElement('span');
+        let cBtn=document.createElement('button');cBtn.className='btn';cBtn.innerText='💬 ЧАТ';cBtn.onclick=()=>openDm(u.id,u.n);
+        btns.appendChild(cBtn);
+        if(curRoom){
+          let iBtn=document.createElement('button');iBtn.className='btn b-grn';iBtn.innerText='📩 ЗВАТЬ';
+          iBtn.onclick=()=>{db.ref('invites/'+u.id).set({from:st.l('nk')||'Путник',room:curRoom});tp('* Приглашение отправлено: '+u.n)};
+          btns.appendChild(iBtn);
+        }
+        d.appendChild(btns);
       }
-    } else if (m.ice) await pc.addIceCandidate(new RTCIceCandidate(m.ice));
+      b.appendChild(d);
+    });
+  });
+  db.ref('rooms').on('value',s=>{
+    let b=document.getElementById('rooms-list');b.innerHTML='';
+    Object.entries(s.val()||{}).forEach(([rk,rv])=>{
+      let cnt=rv.m?Object.keys(rv.m).length:0;if(!cnt)return;
+      let d=document.createElement('div');d.className='room-card';
+      d.innerHTML='<span>🔊 '+rk+' ('+cnt+')</span>';
+      let jBtn=document.createElement('button');jBtn.className='btn b-grn';jBtn.innerText='ВОЙТИ';jBtn.onclick=()=>joinRoom(rk);
+      d.appendChild(jBtn);b.appendChild(d);
+    });
+  });
+  db.ref('invites/'+myId).on('value',s=>{
+    let v=s.val();if(!v)return;pendInv=v;
+    document.getElementById('inv-text').innerText='* Игрок '+v.from+' приглашает вас в пати «'+v.room+'»!';
+    document.getElementById('invite-toast').style.display='block';
   });
 }
-function mkP(id) {
-  let pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:https://google.com' }] });
-  peers[id] = pc;
-  locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
-  pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
-  pc.ontrack = e => {
-    let a = document.getElementById('a_' + id);
-    if (!a) { a = document.createElement('audio'); a.id = 'a_' + id; a.autoplay = true; document.getElementById('rem-aud').appendChild(a); }
-    a.srcObject = e.streams[0];
-  };
-  return pc;
+function acceptInv(){if(!pendInv)return;let rm=pendInv.room;declineInv();tab('party','* Входим в пати...');joinRoom(rm)}
+function declineInv(){pendInv=null;document.getElementById('invite-toast').style.display='none';if(db)db.ref('invites/'+myId).remove()}
+function openDm(uid,nick){
+  dmWith=uid;document.getElementById('dm-panel').style.display='block';
+  document.getElementById('dm-title').innerText='💬 ЧАТ: '+nick+' (#'+uid+')';
+  if(dmRef)dmRef.off();
+  let key=[myId,uid].sort().join('_');
+  dmRef=db.ref('chats/'+key);
+  dmRef.limitToLast(30).on('value',s=>{
+    let box=document.getElementById('dm-box');box.innerHTML='';
+    Object.values(s.val()||{}).forEach(m=>{
+      let d=document.createElement('div');d.className='msg '+(m.f===myId?'msg-me':'msg-ot');
+      d.innerText=m.n+': '+m.t;box.appendChild(d);
+    });
+    box.scrollTop=box.scrollHeight;
+  });
 }
-async function callP(id) {
-  let pc = mkP(id);
-  await pc.setLocalDescription(await pc.createOffer());
-  rRef.child('s/' + id).push({ f: myId, sdp: pc.localDescription.toJSON() });
+function closeDm(){if(dmRef)dmRef.off();dmWith=null;document.getElementById('dm-panel').style.display='none'}
+function sendDm(){
+  let inp=document.getElementById('dm-inp'),t=inp.value.trim();
+  if(!t||!dmRef)return;inp.value='';
+  dmRef.push({f:myId,n:st.l('nk')||'Путник',t});
 }
-function toggleMute() {
-  if (!locStr) return;
-  muted = !muted;
-  locStr.getAudioTracks().forEach(t => t.enabled = !muted);
-  document.getElementById('b-mute').innerText = muted ? '🔇 МИКР: ВЫКЛ' : '🎙 МИКР: ВКЛ';
+function go(){if(document.getElementById('pw').value.trim()==='moon777'){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';loadAll();initNet();tp('* Добро пожаловать в MOON.')}else document.getElementById('err').style.display='block'}
+function tp(t){let e=document.getElementById('ut'),i=0;e.innerHTML='';clearInterval(window.tm);window.tm=setInterval(()=>{if(i<t.length)e.innerHTML+=t[i++];else clearInterval(window.tm)},26)}
+function tab(id,m){document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');tp(m)}
+function setAc(c){document.documentElement.style.setProperty('--ac',c);st.s('ac',c)}
+function setBg(c){document.documentElement.style.setProperty('--bg',c);st.s('bg',c)}
+function setBgBr(v){document.documentElement.style.setProperty('--bg-br',v+'%');document.getElementById('bg-v').innerText=v+'%';st.s('bb',v)}
+function setUiBr(v){document.documentElement.style.setProperty('--ui-br',v+'%');document.getElementById('ui-v').innerText=v+'%';st.s('ub',v)}
+function updNick(v){let n=v.trim()||'Путник';document.getElementById('nick-display').innerText=n;st.s('nk',n);if(db&&myId)db.ref('online/'+myId+'/n').set(n)}
+function loadAv(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=v=>{document.getElementById('av-preview').innerHTML='<img src="'+v.target.result+'">';st.s('av',v.target.result)};r.readAsDataURL(f)}
+let locStr=null,peers={},rRef=null,muted=false;
+function createParty(){let n=document.getElementById('room-name').value.trim()||('Пати #'+(myId||'001'));joinRoom(n)}
+async function joinRoom(rm){
+  if(curRoom)leaveVoice();
+  try{locStr=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){locStr=null;tp('* Вход без микрофона (проверь доступ к звуку).')}
+  curRoom=rm;
+  document.getElementById('lobby-setup').style.display='none';
+  document.getElementById('active-room').style.display='block';
+  document.getElementById('cur-room-title').innerText='🔊 ПАТИ: '+rm;
+  document.getElementById('b-mute').style.display=locStr?'inline-block':'none';
+  tp('* Вы в пати «'+rm+'». Теперь можно звать друзей слева!');
+  rRef=db.ref('rooms/'+rm);let me=rRef.child('m/'+myId);me.set({n:st.l('nk')||'Путник',id:myId});me.onDisconnect().remove();rRef.child('s/'+myId).onDisconnect().remove();
+  rRef.child('m').on('value',s=>{let ms=s.val()||{},b=document.getElementById('voice-members');b.innerHTML='';Object.entries(ms).forEach(([id,m])=>{let d=document.createElement('div');d.className='m-card';d.innerText='🎙 '+m.n+' (#'+m.id+')';b.appendChild(d);if(id!==myId&&!peers[id]&&myId>id&&locStr)callP(id)});Object.keys(peers).forEach(id=>{if(!ms[id]){peers[id].close();delete peers[id];let a=document.getElementById('a_'+id);if(a)a.remove()}})});
+  rRef.child('s/'+myId).on('child_added',async s=>{let m=s.val(),f=m.f;s.ref.remove();if(!peers[f])mkP(f);let pc=peers[f];if(m.sdp){await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));if(m.sdp.type==='offer'&&locStr){await pc.setLocalDescription(await pc.createAnswer());rRef.child('s/'+f).push({f:myId,sdp:pc.localDescription.toJSON()})}}else if(m.ice)await pc.addIceCandidate(new RTCIceCandidate(m.ice))});
 }
-function leaveVoice() {
-  if (rRef) { rRef.child('m/' + myId).remove(); rRef.child('s/' + myId).off(); rRef.child('m').off(); rRef = null; }
-  Object.values(peers).forEach(p => p.close()); peers = {};
-  if (locStr) { locStr.getTracks().forEach(t => t.stop()); locStr = null; }
-  document.getElementById('voice-members').innerHTML = '';
-  document.getElementById('rem-aud').innerHTML = '';
-  document.getElementById('b-join').style.display = 'inline-block';
-  document.getElementById('b-mute').style.display = 'none';
-  document.getElementById('b-leave').style.display = 'none';
-  tp('* Вышли из звонка.');
-}
-const ctx = new (window.AudioContext || window.webkitAudioContext)();
-function tone(f, t) {
-  if (ctx.state === 'suspended') ctx.resume();
-  let o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = t; o.frequency.value = f; g.gain.setValueAtTime(.1, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .25);
-  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .25);
-}
-function mkBtn(id, n, b) {
-  let a = new Audio(URL.createObjectURL(b)), w = document.createElement('div');
-  w.style.cssText = 'display:flex;gap:4px';
-  let btn = document.createElement('button');
-  btn.className = 'pad-btn'; btn.style.flex = '1'; btn.innerText = '▶ ' + n.slice(0, 11);
-  btn.onclick = () => { a.currentTime = 0; a.play(); };
-  let d = document.createElement('button');
-  d.className = 'pad-btn b-red'; d.style.padding = '10px'; d.innerText = '✖';
-  d.onclick = async () => { await sDB.del(id); w.remove(); tp('* Удалено.'); };
-  w.append(btn, d); document.getElementById('pad-list').appendChild(w);
-}
-async function addSnd(e) {
-  let f = e.target.files[0]; if (!f) return;
-  let id = await sDB.add(f.name, f);
-  mkBtn(id, f.name, f); tp('* Сохранено в IndexedDB: ' + f.name); e.target.value = '';
-}
-</script>
-</body>
-</html>
+function mkP(id){let pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});peers[id]=pc;if(locStr)locStr.getTracks().forEach(t=>pc.addTrack(t,locStr));pc.onicecandidate=e=>{if(e.candidate)rRef.child('s/'+id).push({f:myId,ice:e.candidate.toJSON()})};pc.ontrack=e=>{let a=document.getElementById('a_'+id);if(!a){a=document.createElement('audio');a.id='a_'+id;a.autoplay=true;document.getElementById('rem-aud').appendChild(a)}a.srcObject=e.streams[0]};return pc}
+async function callP(id){let pc=mkP(id);await pc.setLocalDescription(await pc.createOffer());rRef.child('s/'+id).push({f:myId,sdp:pc.localDescription.toJSON()})}
+function toggleMute(){if(!locStr)return;muted=!muted;locStr.getAudioTracks().forEach(t=>t.enabled=!muted);document.getElementById('b-mute').innerText=muted?'🔇 МИКР: ВЫКЛ':'🎙 МИКР: ВКЛ'}
+function leaveVoice(){if(rRef){rRef.child('m/'+myId).remove();rRef.child('s/'+myId).off();rRef.child('m').off();rRef=null}Object.values(peers).forEach(p=>p.close());peers={};if(locStr){locStr.getTracks().forEach(t=>t.stop());locStr=null}curRoom=null;document.getElementById('voice-members').innerHTML='';document.getElementById('rem-aud').innerHTML='';document.getElementById('active-room').style.display='none';document.getElementById('lobby-setup').style.display='block';tp('* Вы вышли из пати.')}
+const ctx=new(window.AudioContext||window.webkitAudioContext)();
+function tone(f,t){if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.1,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.25);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
+function mkBtn(id,n,b){let a=new Audio(URL.createObjectURL(b)),w=document.createElement('div');w.style.cssText='display:flex;gap:4px';let btn=document.createElement('button');btn.className='pad-btn';btn.style.flex='1';btn.innerText='▶ '+n.slice(0,11);btn.onclick=()=>{a.currentTime=0;a.play()};let d=document.createElement('button');d.className='pad-btn b-red';d.style.padding='10px';d.innerText='✖';d.onclick=async()=>{await sDB.del(id);w.remove();tp('* Удалено.')};w.append(btn,d);document.getElementById('pad-list').appendChild(w)}
+async function addSnd(e){let f=e.target.files[0];if(!f)return;let id=await sDB.add(f.name,f);mkBtn(id,f.name,f);tp('* Сохранено в IndexedDB: '+f.name);e.target.value=''}
