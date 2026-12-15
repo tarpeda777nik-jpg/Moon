@@ -110,32 +110,10 @@ function renderFriends() {
 function openChat(fid, fnick) {
   dmWith = fid; renderFriends();
   document.getElementById('empty-chat').style.display = 'none';
-  document.getElementById('active-chat').style.display = 'flex';
-  let u = usersCache[fid] || { n: fnick };
-  document.getElementById('chat-peer-name').innerText = u.n;
-  if (dmRef) dmRef.off();
-  let key = [myId, fid].sort().join('_');
-  dmRef = db.ref('chats/' + key);
-  dmRef.limitToLast(40).on('value', s => {
-    let box = document.getElementById('chat-box'); box.innerHTML = '';
-    Object.values(s.val() || {}).forEach(m => {
-      let d = document.createElement('div'); d.className = 'msg ' + (m.f === myId ? 'msg-me' : 'msg-ot');
-      d.innerText = m.n + ': ' + m.t; box.appendChild(d);
-    });
-    box.scrollTop = box.scrollHeight;
-  });
-}
-
-function sendChat() {
-  let inp = document.getElementById('chat-inp'), t = inp.value.trim();
-  if (!t || !dmRef) return; inp.value = '';
-  dmRef.push({ f: myId, n: st.l('nk') || 'Путник', t });
-}
-
-function callFriend() {
+async function callFriend() {
   if (!dmWith) return;
   let rm = curRoom || ('priv_' + myId + '_' + Math.random().toString(36).slice(2, 6));
-  if (!curRoom) joinRoom(rm);
+  if (!curRoom) await joinRoom(rm);
   db.ref('calls/' + dmWith).set({ from: myId, nick: st.l('nk') || 'Путник', room: rm });
   tp('* Звоним другу...');
 }
@@ -186,14 +164,38 @@ function declineCall() { db.ref('calls/' + myId).remove(); stopRinging(); }
 
 async function joinRoom(rm) {
   if (curRoom) leaveVoice();
-  try { locStr = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { locStr = null; }
+  try { 
+    locStr = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); 
+  } catch (e) { 
+    locStr = null; 
+    tp('* Нет доступа к микрофону!');
+  }
   curRoom = rm;
   document.getElementById('cloud-stage').style.display = 'flex';
   document.getElementById('b-mute').style.display = locStr ? 'inline-block' : 'none';
   rRef = db.ref('priv_rooms/' + rm);
   let me = rRef.child('m/' + myId);
-  me.set({ n: st.l('nk') || 'Путник', id: myId }); me.onDisconnect().remove();
+  await me.set({ n: st.l('nk') || 'Путник', id: myId });
+  me.onDisconnect().remove();
   rRef.child('s/' + myId).onDisconnect().remove();
+
+  rRef.child('s/' + myId).on('child_added', async s => {
+    let m = s.val(), f = m.f; s.ref.remove();
+    if (!peers[f]) mkP(f);
+    let pc = peers[f];
+    try {
+      if (m.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+        if (m.sdp.type === 'offer') {
+          await pc.setLocalDescription(await pc.createAnswer());
+          rRef.child('s/' + f).push({ f: myId, sdp: pc.localDescription.toJSON() });
+        }
+      } else if (m.ice) {
+        await pc.addIceCandidate(new RTCIceCandidate(m.ice));
+      }
+    } catch (err) { console.error('WebRTC err:', err); }
+  });
+
   rRef.child('m').on('value', s => {
     let ms = s.val() || {}, box = document.getElementById('cloud-members'); box.innerHTML = '';
     Object.entries(ms).forEach(([id, m]) => {
@@ -210,24 +212,46 @@ async function joinRoom(rm) {
       if (!ms[id]) { peers[id].close(); delete peers[id]; delete gainNodes[id]; }
     });
   });
-  rRef.child('s/' + myId).on('child_added', async s => {
-    let m = s.val(), f = m.f; s.ref.remove();
-    if (!peers[f]) mkP(f);
-    let pc = peers[f];
-    if (m.sdp) {
-      await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
-      if (m.sdp.type === 'offer') {
-        await pc.setLocalDescription(await pc.createAnswer());
-        rRef.child('s/' + f).push({ f: myId, sdp: pc.localDescription.toJSON() });
-      }
-    } else if (m.ice) await pc.addIceCandidate(new RTCIceCandidate(m.ice));
-  });
 }
 
 function setPeerVol(id, val) {
   peerVols[id] = val;
   let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
   (gainNodes[id] || []).forEach(g => g.gain.value = val / 100);
+}
+
+function mkP(id) {
+  let pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:stun.l.google.' + 'com:19302' },
+      { urls: 'stun:stun1.l.google.' + 'com:19302' },
+      {
+        urls: 'turn:openrelay.metered.' + 'ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.' + 'ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
+    ]
+  });
+  peers[id] = pc; gainNodes[id] = [];
+  if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
+  if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
+  pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
+  pc.ontrack = e => {
+    window.ctx = window.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (window.ctx.state === 'suspended') window.ctx.resume();
+    let src = window.ctx.createMediaStreamSource(e.streams[0]);
+    let gn = window.ctx.createGain();
+    gn.gain.value = (peerVols[id] ?? 100) / 100;
+    src.connect(gn); gn.connect(window.ctx.destination);
+    gainNodes[id].push(gn);
+    let a = new Audio(); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
+  };
+  return pc;
 }
 
 function mkP(id) {
