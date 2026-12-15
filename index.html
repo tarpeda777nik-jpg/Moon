@@ -125,21 +125,26 @@
       <div class="glass"><h4>3. ЯРКОСТЬ ФОНА: <span id="bg-v">100%</span></h4>
         <input type="range" id="sl-bg" min="20" max="150" value="100" oninput="setBgBr(this.value)">
       </div>
-      <div class="glass"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
-        <input type="range" id="sl-ui" min="40" max="130" value="100" oninput="setUiBr(this.value)">
-      </div>
-    </div></div>
-  </div>
+         <div class="glass"><h4>4. ЯРКОСТЬ ПАНЕЛЕЙ: <span id="ui-v">100%</span></h4>
+      <input type="range" id="sl-ui" min="40" max="130" value="100" oninput="setUiBr(this.value)">
+    </div>
+    <div class="glass"><h4>5. ПОДСВЕТКА ГОЛОСА</h4>
+      <button class="btn b-grn" onclick="setSpkCol('#50fa7b')">Изумруд</button>
+      <button class="btn b-org" onclick="setSpkCol('#ff8c00')">Оранжевый</button>
+      <button class="btn" onclick="setSpkCol('#a8b2d1')">Лунный</button><br><br>
+      Свой: <input type="color" id="spk-col-inp" value="#50fa7b" onchange="setSpkCol(this.value)">
+    </div>
+  </div></div>
 
   <div id="ring-toast" class="glass">
     <div id="ring-text" style="font-size:9px;line-height:1.7;margin-bottom:10px;color:#50fa7b"></div>
-    <button class="btn b-grn" onclick="answerCall()">📞 ОТВЕТИТЬ</button>
-    <button class="btn b-red" onclick="declineCall()">📵 СБРОСИТЬ</button>
+    <button class="btn b-grn" onclick="answerCall()">✔ ОТВЕТИТЬ</button>
+    <button class="btn b-red" onclick="declineCall()">✖ СБРОСИТЬ</button>
   </div>
-</div>
-<script src="app.js"></script>
-<script src="soundpad.js"></script>
-<script src="party.js?v=3"></script>
+  </div>
+  <script src="app.js"></script>
+  <script src="soundpad.js"></script>
+  <script src="party.js?v=6"></script>
   <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
