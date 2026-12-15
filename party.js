@@ -244,37 +244,55 @@ let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + 
 (gainNodes[id] || []).forEach(g => g.gain.value = val / 100);
 }
 function mkP(id) {
-let pc = new RTCPeerConnection({
-iceServers: [
-{ urls: 'stun:stun.l.google.' + 'com:19302' },
-{ urls: 'stun:stun1.l.google.' + 'com:19302' },
-{
-urls: 'turn:openrelay.metered.' + 'ca:80',
-username: 'openrelayproject',
-credential: 'openrelayproject'
-},
-{
-urls: 'turn:openrelay.metered.' + 'ca:443',
-username: 'openrelayproject',
-credential: 'openrelayproject'
-}
-]
-});
-peers[id] = pc; gainNodes[id] = [];
-if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
-if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
-pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
-pc.ontrack = e => {
-window.ctx = window.ctx || new (window.AudioContext || window.webkitAudioContext)();
-if (window.ctx.state === 'suspended') window.ctx.resume();
-let src = window.ctx.createMediaStreamSource(e.streams[0]);
-let gn = window.ctx.createGain();
-gn.gain.value = (peerVols[id] ?? 100) / 100;
-src.connect(gn); gn.connect(window.ctx.destination);
-gainNodes[id].push(gn);
-let a = new Audio(); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
-};
-return pc;
+  let pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:stun.l.google.' + 'com:19302' },
+      { urls: 'stun:stun1.l.google.' + 'com:19302' },
+      {
+        urls: 'turn:a.relay.metered.' + 'ca:80',
+        username: '83eebabf8b4cce9d5dbcb649',
+        credential: '2D7JvfkOQtBdYW3R'
+      },
+      {
+        urls: 'turn:a.relay.metered.' + 'ca:443',
+        username: '83eebabf8b4cce9d5dbcb649',
+        credential: '2D7JvfkOQtBdYW3R'
+      },
+      {
+        urls: 'turns:a.relay.metered.' + 'ca:443?transport=tcp',
+        username: '83eebabf8b4cce9d5dbcb649',
+        credential: '2D7JvfkOQtBdYW3R'
+      }
+    ]
+  });
+  peers[id] = pc;
+  gainNodes[id] = [];
+
+  pc.oniceconnectionstatechange = () => {
+    console.log('🔊 Статус связи с #' + id + ':', pc.iceConnectionState);
+  };
+
+  if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
+  if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
+
+  pc.onicecandidate = e => {
+    if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() });
+  };
+
+  pc.ontrack = e => {
+    console.log('🎙 Пришёл голосовой поток от #' + id);
+    let a = document.getElementById('aud_' + id);
+    if (!a) {
+      a = document.createElement('audio');
+      a.id = 'aud_' + id;
+      a.autoplay = true;
+      document.body.appendChild(a);
+    }
+    a.srcObject = e.streams[0];
+    a.volume = Math.min(1, (peerVols[id] ?? 100) / 100);
+    a.play().catch(err => console.error('Ошибка запуска аудио:', err));
+  };
+  return pc;
 }
 async function callP(id) {
 let pc = mkP(id);
