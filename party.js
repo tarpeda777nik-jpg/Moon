@@ -44,8 +44,9 @@ async function initNet() {
 
 function saveProfileNet() {
   if (!db || !myId) return;
-db.ref('users/' + myId).update({ n: st.l('nk') || 'Путник', id: myId, av: st.l('av') || '' });
+  db.ref('users/' + myId).update({ n: st.l('nk') || 'Путник', id: myId, av: st.l('av') || '' });
 }
+
 async function searchPlayer() {
   let q = document.getElementById('search-id').value.replace('#', '').trim();
   let box = document.getElementById('search-res');
@@ -92,6 +93,7 @@ async function acceptFriend(k, fid, fnick) {
 }
 
 function acceptParty(k, rm) { delNotif(k); tab('friends', '* Подключаемся к пати...'); joinRoom(rm); }
+
 function renderFriends() {
   let box = document.getElementById('friends-list'); box.innerHTML = '';
   let arr = Object.values(friends);
@@ -132,6 +134,7 @@ function sendChat() {
   dmRef.push({ f: myId, n: st.l('nk') || 'Путник', t });
 }
 
+async function callFriend() {
   if (!dmWith) return;
   let rm = curRoom || ('priv_' + myId + '_' + Math.random().toString(36).slice(2, 6));
   if (!curRoom) await joinRoom(rm);
@@ -223,138 +226,91 @@ async function joinRoom(rm) {
       let u = usersCache[id] || m, avHtml = u.av ? `<img src="${u.av}">` : '🌙';
       let card = document.createElement('div'); card.className = 'cloud-user';
       let volHtml = id === myId ? '<span style="font-size:8px;color:#50fa7b">🎙 ЭТО ТЫ</span>' :
-        `<div class="vol-wrap"><span>ГРОМКОСТЬ: <b id="vtxt_${id}">${peerVols[id] ?? 100}%</b></span>
-        <input type="range" class="vol-slider" min="0" max="200" value="${peerVols[id] ?? 100}" oninput="setPeerVol('${id}',this.value)"></div>`;
-      card.innerHTML = `<div class="cloud-av">${avHtml}</div><div class="cloud-nick">${u.n}</div>${volHtml}`;
-      box.appendChild(card);
-      if (id !== myId && !peers[id] && myId > id) callP(id);
-    });
-    Object.keys(peers).forEach(id => {
-      if (!ms[id]) { peers[id].close(); delete peers[id]; delete gainNodes[id]; }
-    });
-  });
+<div class="vol-wrap"><span>ГРОМКОСТЬ: <b id="vtxt_${id}">${peerVols[id] ?? 100}%</b></span> <input type="range" class="vol-slider" min="0" max="200" value="${peerVols[id] ?? 100}" oninput="setPeerVol('${id}',this.value)"></div>;
+card.innerHTML = <div class="cloud-av">${avHtml}</div><div class="cloud-nick">${u.n}</div>${volHtml};
+box.appendChild(card);
+if (id !== myId && !peers[id] && myId > id) callP(id);
+});
+Object.keys(peers).forEach(id => {
+if (!ms[id]) { peers[id].close(); delete peers[id]; delete gainNodes[id]; }
+});
+});
 }
-
 function setPeerVol(id, val) {
-  peerVols[id] = val;
-  let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
-  (gainNodes[id] || []).forEach(g => g.gain.value = val / 100);
+peerVols[id] = val;
+let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
+(gainNodes[id] || []).forEach(g => g.gain.value = val / 100);
 }
-
 function mkP(id) {
-  let pc = new RTCPeerConnection({
-    iceServers: [
-      { urls: 'stun:stun.l.google.' + 'com:19302' },
-      { urls: 'stun:stun1.l.google.' + 'com:19302' },
-      {
-        urls: 'turn:openrelay.metered.' + 'ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.' + 'ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ]
-  });
-  peers[id] = pc; gainNodes[id] = [];
-  if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
-  if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
-  pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
-  pc.ontrack = e => {
-    window.ctx = window.ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (window.ctx.state === 'suspended') window.ctx.resume();
-    let src = window.ctx.createMediaStreamSource(e.streams[0]);
-    let gn = window.ctx.createGain();
-    gn.gain.value = (peerVols[id] ?? 100) / 100;
-    src.connect(gn); gn.connect(window.ctx.destination);
-    gainNodes[id].push(gn);
-    let a = new Audio(); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
-  };
-  return pc;
+let pc = new RTCPeerConnection({
+iceServers: [
+{ urls: 'stun:stun.l.google.' + 'com:19302' },
+{ urls: 'stun:stun1.l.google.' + 'com:19302' },
+{
+urls: 'turn:openrelay.metered.' + 'ca:80',
+username: 'openrelayproject',
+credential: 'openrelayproject'
+},
+{
+urls: 'turn:openrelay.metered.' + 'ca:443',
+username: 'openrelayproject',
+credential: 'openrelayproject'
 }
-
-function mkP(id) {
-  let pc = new RTCPeerConnection({
-    iceServers: [
-      { urls: 'stun:stun.l.google.' + 'com:19302' },
-      { urls: 'stun:stun.relay.metered.' + 'ca:80' },
-      {
-        urls: 'turn:global.relay.metered.' + 'ca:80',
-        username: 'e8dd65b92f62d3e365b807c9',
-        credential: '3k8+A0+8m9yH4W2W'
-      },
-      {
-        urls: 'turn:global.relay.metered.' + 'ca:443',
-        username: 'e8dd65b92f62d3e365b807c9',
-        credential: '3k8+A0+8m9yH4W2W'
-      },
-      {
-        urls: 'turns:global.relay.metered.' + 'ca:443?transport=tcp',
-        username: 'e8dd65b92f62d3e365b807c9',
-        credential: '3k8+A0+8m9yH4W2W'
-      }
-    ]
-  });
-  peers[id] = pc; gainNodes[id] = [];
-  if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
-  if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
-  pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
-  pc.ontrack = e => {
-    if (ctx.state === 'suspended') ctx.resume();
-    let src = ctx.createMediaStreamSource(e.streams[0]);
-    let gn = ctx.createGain();
-    gn.gain.value = (peerVols[id] ?? 100) / 100;
-    src.connect(gn); gn.connect(ctx.destination);
-    gainNodes[id].push(gn);
-    let a = new Audio(); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
-  };
-  return pc;
+]
+});
+peers[id] = pc; gainNodes[id] = [];
+if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
+if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
+pc.onicecandidate = e => { if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() }); };
+pc.ontrack = e => {
+window.ctx = window.ctx || new (window.AudioContext || window.webkitAudioContext)();
+if (window.ctx.state === 'suspended') window.ctx.resume();
+let src = window.ctx.createMediaStreamSource(e.streams[0]);
+let gn = window.ctx.createGain();
+gn.gain.value = (peerVols[id] ?? 100) / 100;
+src.connect(gn); gn.connect(window.ctx.destination);
+gainNodes[id].push(gn);
+let a = new Audio(); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
+};
+return pc;
 }
-
 async function callP(id) {
-  let pc = mkP(id);
-  await pc.setLocalDescription(await pc.createOffer());
-  rRef.child('s/' + id).push({ f: myId, sdp: pc.localDescription.toJSON() });
+let pc = mkP(id);
+await pc.setLocalDescription(await pc.createOffer());
+rRef.child('s/' + id).push({ f: myId, sdp: pc.localDescription.toJSON() });
 }
-
 function toggleMute() {
-  if (!locStr) return; muted = !muted;
-  locStr.getAudioTracks().forEach(t => t.enabled = !muted);
-  document.getElementById('b-mute').innerText = muted ? '🔇 МИКР: ВЫКЛ' : '🎙 МИКР: ВКЛ';
+if (!locStr) return; muted = !muted;
+locStr.getAudioTracks().forEach(t => t.enabled = !muted);
+document.getElementById('b-mute').innerText = muted ? '🔇 МИКР: ВЫКЛ' : '🎙 МИКР: ВКЛ';
 }
-
 function leaveVoice() {
-  if (dmWith) db.ref('calls/' + dmWith).remove();
-  if (rRef) { rRef.child('m/' + myId).remove(); rRef.child('s/' + myId).off(); rRef.child('m').off(); rRef = null; }
-  Object.values(peers).forEach(p => p.close()); peers = {}; gainNodes = {};
-  if (locStr) { locStr.getTracks().forEach(t => t.stop()); locStr = null; }
-  curRoom = null; document.getElementById('cloud-members').innerHTML = '';
-  document.getElementById('cloud-stage').style.display = 'none';
-  document.getElementById('invite-drawer').style.display = 'none';
-  tp('* Звонок завершён.');
+if (dmWith) db.ref('calls/' + dmWith).remove();
+if (rRef) { rRef.child('m/' + myId).remove(); rRef.child('s/' + myId).off(); rRef.child('m').off(); rRef = null; }
+Object.values(peers).forEach(p => p.close()); peers = {}; gainNodes = {};
+if (locStr) { locStr.getTracks().forEach(t => t.stop()); locStr = null; }
+curRoom = null; document.getElementById('cloud-members').innerHTML = '';
+document.getElementById('cloud-stage').style.display = 'none';
+document.getElementById('invite-drawer').style.display = 'none';
+tp('* Звонок завершён.');
 }
 async function saveAccPass() {
-  let p = document.getElementById('my-pass-inp').value.trim();
-  if (p.length < 4) return tp('* Пароль минимум 4 символа!');
-  await db.ref('users/' + myId + '/pass').set(p);
-  document.getElementById('my-pass-inp').value = '';
-  tp('* Пароль аккаунта сохранён!');
+let p = document.getElementById('my-pass-inp').value.trim();
+if (p.length < 4) return tp('* Пароль минимум 4 символа!');
+await db.ref('users/' + myId + '/pass').set(p);
+document.getElementById('my-pass-inp').value = '';
+tp('* Пароль аккаунта сохранён!');
 }
-
 async function switchAccount() {
-  let nid = document.getElementById('login-uid').value.replace('#', '').trim();
-  let p = document.getElementById('login-pass').value.trim();
-  if (!nid || !p) return tp('* Введи ID и пароль!');
-  let snap = await db.ref('users/' + nid).once('value');
-  let u = snap.val();
-  if (!u) return tp('* Аккаунт не найден!');
-  if (!u.pass || u.pass !== p) return tp('* Неверный пароль!');
-  st.s('uid', nid);
-  if (u.n) st.s('nk', u.n);
-  if (u.av) st.s('av', u.av);
-  location.reload();
+let nid = document.getElementById('login-uid').value.replace('#', '').trim();
+let p = document.getElementById('login-pass').value.trim();
+if (!nid || !p) return tp('* Введи ID и пароль!');
+let snap = await db.ref('users/' + nid).once('value');
+let u = snap.val();
+if (!u) return tp('* Аккаунт не найден!');
+if (!u.pass || u.pass !== p) return tp('* Неверный пароль!');
+st.s('uid', nid);
+if (u.n) st.s('nk', u.n);
+if (u.av) st.s('av', u.av);
+location.reload();
 }
-
-
