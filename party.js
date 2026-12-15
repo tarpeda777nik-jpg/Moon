@@ -278,7 +278,7 @@ function mkP(id) {
     if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() });
   };
 
-  pc.ontrack = e => {
+   pc.ontrack = e => {
     let stream = e.streams[0];
     if (!stream) return;
     let a = document.getElementById('aud_' + id);
@@ -286,12 +286,13 @@ function mkP(id) {
       a = document.createElement('audio');
       a.id = 'aud_' + id;
       a.autoplay = true;
+      a.playsInline = true;
       document.body.appendChild(a);
     }
     if (a.srcObject !== stream) {
       a.srcObject = stream;
       a.volume = Math.min(1, (peerVols[id] ?? 100) / 100);
-      a.play().catch(err => console.error('Ошибка запуска аудио:', err));
+      setTimeout(() => a.play().catch(() => {}), 150);
     }
   };
   return pc;
