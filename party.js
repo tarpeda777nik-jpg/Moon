@@ -271,3 +271,15 @@ function leaveVoice() {
   document.getElementById('invite-drawer').style.display = 'none';
   tp('* Звонок завершён.');
 }
+async function switchAccount() {
+  let nid = document.getElementById('login-uid').value.replace('#', '').trim();
+  if (!nid) return tp('* Введи ID аккаунта!');
+  let snap = await db.ref('users/' + nid).once('value');
+  let u = snap.val();
+  if (!u) return tp('* Аккаунт с таким ID не найден!');
+  st.s('uid', nid);
+  if (u.n) st.s('nk', u.n);
+  if (u.av) st.s('av', u.av);
+  location.reload();
+}
+
