@@ -177,9 +177,21 @@ async function loadAll(){
   (await sDB.all()).forEach(x=>mkBtn(x.id,x.n,x.b));
 }
 async function initNet(){
-  if(typeof firebase==='undefined')return;
-  firebase.initializeApp({apiKey:"AIzaSyA4jb1vmx7Yh5b2EWv80fOn3IaKlXC6Kgo",authDomain:"https://firebaseapp.com",databaseURL:"https://firebaseio.com",projectId:"moon-bf07e",storageBucket:"moon-bf07e.firebasestorage.app",messagingSenderId:"362123155032",appId:"1:362123155032:web:a0dcf889b105e396155c2d"});
-  db=firebase.database();
+function loadJs(u){return new Promise(r=>{let s=document.createElement('script');s.src=u;s.onload=r;document.head.appendChild(s)})}
+async function initNet(){
+  let g='https://www.gstatic.'+'com/firebasejs/10.12.2/';
+  await loadJs(g+'firebase-app-compat.js');
+  await loadJs(g+'firebase-database-compat.js');
+  firebase.initializeApp({
+    apiKey:"AIzaSyA4jb1vmx7Yh5b2EWv80fOn3IaKlXC6Kgo",
+    authDomain:"moon-bf07e.firebaseapp."+"com",
+    databaseURL:"https://moon-bf07e-default-rtdb.firebaseio."+"com",
+    projectId:"moon-bf07e",
+    storageBucket:"moon-bf07e.firebasestorage."+"app",
+    messagingSenderId:"362123155032",
+    appId:"1:362123155032:web:a0dcf889b105e396155c2d"
+  });
+
   if(!myId){
     let snap=await db.ref('meta/count').transaction(c=>(c||0)+1);
     myId=String(snap.snapshot.val()).padStart(5,'0');
@@ -271,7 +283,7 @@ async function joinRoom(rm){
   rRef.child('m').on('value',s=>{let ms=s.val()||{},b=document.getElementById('voice-members');b.innerHTML='';Object.entries(ms).forEach(([id,m])=>{let d=document.createElement('div');d.className='m-card';d.innerText='🎙 '+m.n+' (#'+m.id+')';b.appendChild(d);if(id!==myId&&!peers[id]&&myId>id&&locStr)callP(id)});Object.keys(peers).forEach(id=>{if(!ms[id]){peers[id].close();delete peers[id];let a=document.getElementById('a_'+id);if(a)a.remove()}})});
   rRef.child('s/'+myId).on('child_added',async s=>{let m=s.val(),f=m.f;s.ref.remove();if(!peers[f])mkP(f);let pc=peers[f];if(m.sdp){await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));if(m.sdp.type==='offer'&&locStr){await pc.setLocalDescription(await pc.createAnswer());rRef.child('s/'+f).push({f:myId,sdp:pc.localDescription.toJSON()})}}else if(m.ice)await pc.addIceCandidate(new RTCIceCandidate(m.ice))});
 }
-function mkP(id){let pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});peers[id]=pc;if(locStr)locStr.getTracks().forEach(t=>pc.addTrack(t,locStr));pc.onicecandidate=e=>{if(e.candidate)rRef.child('s/'+id).push({f:myId,ice:e.candidate.toJSON()})};pc.ontrack=e=>{let a=document.getElementById('a_'+id);if(!a){a=document.createElement('audio');a.id='a_'+id;a.autoplay=true;document.getElementById('rem-aud').appendChild(a)}a.srcObject=e.streams[0]};return pc}
+function mkP(id){let pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.'+'com:19302'}]});peers[id]=pc;if(locStr)locStr.getTracks().forEach(t=>pc.addTrack(t,locStr));pc.onicecandidate=e=>{if(e.candidate)rRef.child('s/'+id).push({f:myId,ice:e.candidate.toJSON()})};pc.ontrack=e=>{let a=document.getElementById('a_'+id);if(!a){a=document.createElement('audio');a.id='a_'+id;a.autoplay=true;document.getElementById('rem-aud').appendChild(a)}a.srcObject=e.streams[0]};return pc}
 async function callP(id){let pc=mkP(id);await pc.setLocalDescription(await pc.createOffer());rRef.child('s/'+id).push({f:myId,sdp:pc.localDescription.toJSON()})}
 function toggleMute(){if(!locStr)return;muted=!muted;locStr.getAudioTracks().forEach(t=>t.enabled=!muted);document.getElementById('b-mute').innerText=muted?'🔇 МИКР: ВЫКЛ':'🎙 МИКР: ВКЛ'}
 function leaveVoice(){if(rRef){rRef.child('m/'+myId).remove();rRef.child('s/'+myId).off();rRef.child('m').off();rRef=null}Object.values(peers).forEach(p=>p.close());peers={};if(locStr){locStr.getTracks().forEach(t=>t.stop());locStr=null}curRoom=null;document.getElementById('voice-members').innerHTML='';document.getElementById('rem-aud').innerHTML='';document.getElementById('active-room').style.display='none';document.getElementById('lobby-setup').style.display='block';tp('* Вы вышли из пати.')}
@@ -279,3 +291,6 @@ const ctx=new(window.AudioContext||window.webkitAudioContext)();
 function tone(f,t){if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.1,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.25);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
 function mkBtn(id,n,b){let a=new Audio(URL.createObjectURL(b)),w=document.createElement('div');w.style.cssText='display:flex;gap:4px';let btn=document.createElement('button');btn.className='pad-btn';btn.style.flex='1';btn.innerText='▶ '+n.slice(0,11);btn.onclick=()=>{a.currentTime=0;a.play()};let d=document.createElement('button');d.className='pad-btn b-red';d.style.padding='10px';d.innerText='✖';d.onclick=async()=>{await sDB.del(id);w.remove();tp('* Удалено.')};w.append(btn,d);document.getElementById('pad-list').appendChild(w)}
 async function addSnd(e){let f=e.target.files[0];if(!f)return;let id=await sDB.add(f.name,f);mkBtn(id,f.name,f);tp('* Сохранено в IndexedDB: '+f.name);e.target.value=''}
+</script>
+</body>
+</html>
