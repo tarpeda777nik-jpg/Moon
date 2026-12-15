@@ -1,0 +1,51 @@
+const st = {
+  s(k, v) { try { localStorage.setItem('moon_' + k, v); } catch (e) {} },
+  l(k) { return localStorage.getItem('moon_' + k); }
+};
+
+async function loadAll() {
+  let ac = st.l('ac'); if (ac) document.documentElement.style.setProperty('--ac', ac);
+  let bg = st.l('bg'); if (bg) document.documentElement.style.setProperty('--bg', bg);
+  let bb = st.l('bb'); if (bb) { document.documentElement.style.setProperty('--bg-br', bb + '%'); document.getElementById('bg-v').innerText = bb + '%'; document.getElementById('sl-bg').value = bb; }
+  let ub = st.l('ub'); if (ub) { document.documentElement.style.setProperty('--ui-br', ub + '%'); document.getElementById('ui-v').innerText = ub + '%'; document.getElementById('sl-ui').value = ub; }
+  let nk = st.l('nk'); if (nk) { document.getElementById('nick-display').innerText = nk; document.getElementById('nick-input').value = nk; }
+  let av = st.l('av'); if (av) document.getElementById('av-preview').innerHTML = '<img src="' + av + '">';
+  (await sDB.all()).forEach(x => mkBtn(x.id, x.n, x.b));
+}
+
+function go() {
+  if (document.getElementById('pw').value.trim() === 'moon777') {
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadAll(); initNet(); tp('* Добро пожаловать в MOON.');
+  } else document.getElementById('err').style.display = 'block';
+}
+
+function tp(t) {
+  let e = document.getElementById('ut'), i = 0;
+  e.innerHTML = ''; clearInterval(window.tm);
+  window.tm = setInterval(() => { if (i < t.length) e.innerHTML += t[i++]; else clearInterval(window.tm); }, 26);
+}
+
+function tab(id, m) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active'); tp(m);
+}
+
+function setAc(c) { document.documentElement.style.setProperty('--ac', c); st.s('ac', c); }
+function setBg(c) { document.documentElement.style.setProperty('--bg', c); st.s('bg', c); }
+function setBgBr(v) { document.documentElement.style.setProperty('--bg-br', v + '%'); document.getElementById('bg-v').innerText = v + '%'; st.s('bb', v); }
+function setUiBr(v) { document.documentElement.style.setProperty('--ui-br', v + '%'); document.getElementById('ui-v').innerText = v + '%'; st.s('ub', v); }
+
+function updNick(v) {
+  let n = v.trim() || 'Путник';
+  document.getElementById('nick-display').innerText = n; st.s('nk', n);
+  if (db && myId) db.ref('online/' + myId + '/n').set(n);
+}
+
+function loadAv(e) {
+  let f = e.target.files[0]; if (!f) return;
+  let r = new FileReader();
+  r.onload = v => { document.getElementById('av-preview').innerHTML = '<img src="' + v.target.result + '">'; st.s('av', v.target.result); };
+  r.readAsDataURL(f);
+}
