@@ -4,123 +4,407 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MOON</title>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link href="https://googleapis.com" rel="stylesheet">
 <style>
-:root{--ac:#a8b2d1;--bg:#0e1015;--br:100%}
+:root{
+  --ac:#a8b2d1;
+  --bg:#0b0c10;
+  --bg-br:100%;
+  --ui-br:100%;
+}
 *{box-sizing:border-box}
-body{background:var(--bg);color:#fff;font-family:'Press Start 2P',monospace;text-align:center;padding:20px;filter:brightness(var(--br));margin:0;min-height:100vh}
-.stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 40px 60px,#fff,transparent),radial-gradient(2px 2px at 180px 150px,var(--ac),transparent),radial-gradient(2px 2px at 310px 90px,#fff,transparent);background-size:450px 280px;animation:tw 3s infinite alternate;opacity:.6}
-@keyframes tw{0%{opacity:.2}100%{opacity:.8}}
-@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+body{
+  margin:0;
+  min-height:100vh;
+  background:#050608;
+  color:#fff;
+  font-family:'Press Start 2P',monospace;
+  overflow-x:hidden;
+  user-select:none;
+}
+/* Слой фона с отдельной яркостью и анимацией */
+#bg-layer{
+  position:fixed;
+  inset:0;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(2px 2px at 15% 25%, #fff, transparent),
+    radial-gradient(2px 2px at 45% 75%, var(--ac), transparent),
+    radial-gradient(1.5px 1.5px at 75% 20%, #fff, transparent),
+    radial-gradient(2px 2px at 85% 65%, var(--ac), transparent),
+    radial-gradient(1.5px 1.5px at 25% 85%, #fff, transparent);
+  background-size:400px 400px;
+  filter:brightness(var(--bg-br));
+  animation:bgDrift 25s linear infinite;
+  z-index:0;
+  transition:background-color .3s;
+}
+@keyframes bgDrift{
+  0%{background-position:0 0}
+  100%{background-position:400px 400px}
+}
+@keyframes floatMoon{
+  0%,100%{transform:translateY(0) rotate(-3deg)}
+  50%{transform:translateY(-8px) rotate(3deg)}
+}
+@keyframes popIn{
+  0%{opacity:0;transform:scale(.95) translateY(10px)}
+  100%{opacity:1;transform:scale(1) translateY(0)}
+}
+@keyframes pulseGlow{
+  0%,100%{box-shadow:0 0 12px rgba(168,178,209,.15)}
+  50%{box-shadow:0 0 24px rgba(168,178,209,.35)}
+}
+#ui-layer{
+  position:relative;
+  z-index:1;
+  padding:20px;
+  filter:brightness(var(--ui-br));
+}
 button,input{font-family:'Press Start 2P',monospace}
-.box{position:relative;z-index:1;max-width:480px;margin:40px auto;background:#000;border:4px solid var(--ac);padding:25px}
-input[type=password]{width:85%;padding:14px;margin:18px 0;border:3px solid var(--ac);background:#0d0e12;color:#fff;font-size:13px;text-align:center}
-.btn{background:#000;color:#fff;border:3px solid var(--ac);padding:12px 15px;font-size:11px;cursor:pointer;margin:5px}
-.btn:hover{background:var(--ac);color:#000}
-#app{display:none;position:relative;z-index:1}
-.top{display:flex;justify-content:space-between;align-items:center;max-width:750px;margin:0 auto 20px;background:#000;border:4px solid var(--ac);padding:15px}
-.moon{display:inline-block;animation:fl 3s infinite}
-.dlg{max-width:750px;margin:0 auto 25px;background:#000;border:4px solid #fff;padding:18px;text-align:left;font-size:11px;line-height:1.8;min-height:70px}
-.card{background:#000;border:4px solid var(--ac);padding:30px;width:260px;margin:0 auto;cursor:pointer}
-.card:hover{transform:scale(1.04);box-shadow:0 0 15px var(--ac)}
-#set{display:none}
-.row{margin:15px 0;font-size:10px;line-height:1.8;border-bottom:2px dashed #333;padding-bottom:12px}
-#chess{display:none}
-.brd{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:380px;aspect-ratio:1/1;margin:15px auto;border:4px solid var(--ac)}
-.c{display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;user-select:none}
-.l{background:#4a5060}.d{background:#232732}.sel{background:#ff8c00!important}
+.box{
+  max-width:520px;
+  margin:50px auto;
+  background:rgba(10,11,15,.92);
+  border:4px solid var(--ac);
+  padding:28px;
+  text-align:center;
+  animation:popIn .45s ease, pulseGlow 4s infinite;
+}
+input[type=password],input[type=text]{
+  width:88%;
+  padding:14px;
+  margin:14px 0;
+  border:3px solid var(--ac);
+  background:#07080a;
+  color:#fff;
+  font-size:12px;
+  text-align:center;
+  outline:none;
+}
+.btn{
+  background:#0a0b0f;
+  color:#fff;
+  border:3px solid var(--ac);
+  padding:12px 16px;
+  font-size:10px;
+  cursor:pointer;
+  margin:5px;
+  transition:transform .15s, background .2s, color .2s;
+}
+.btn:hover{
+  background:var(--ac);
+  color:#0a0b0f;
+  transform:translateY(-2px);
+}
+.btn:active{transform:scale(.95)}
+#app{display:none;max-width:860px;margin:0 auto;animation:popIn .5s ease}
+
+/* Верхняя панель */
+.navbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  background:rgba(10,11,15,.92);
+  border:4px solid var(--ac);
+  padding:14px 20px;
+  margin-bottom:20px;
+  animation:pulseGlow 4s infinite;
+}
+.brand{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--ac)}
+.moon-ico{display:inline-block;font-size:24px;animation:floatMoon 3.5s ease-in-out infinite}
+.nav-tabs{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Диалог Undertale */
+.ut-dialog{
+  background:#000;
+  border:4px solid #fff;
+  padding:20px;
+  margin-bottom:24px;
+  text-align:left;
+  font-size:11px;
+  line-height:1.9;
+  min-height:76px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.soul{color:#ff0000;font-size:16px;animation:floatMoon 1.5s infinite}
+
+/* Вкладки */
+.tab-page{display:none;animation:popIn .35s ease}
+.tab-page.active{display:block}
+
+/* Сетка главного меню */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:20px;
+}
+.tile{
+  background:rgba(10,11,15,.92);
+  border:4px solid var(--ac);
+  padding:28px 20px;
+  text-align:center;
+  cursor:pointer;
+  transition:transform .2s, box-shadow .2s;
+}
+.tile:hover{
+  transform:translateY(-6px);
+  box-shadow:0 0 22px var(--ac);
+}
+.tile-ico{font-size:38px;margin-bottom:16px;display:inline-block;animation:floatMoon 3s infinite}
+.tile h3{font-size:13px;color:var(--ac);margin:0 0 10px}
+.tile p{font-size:9px;color:#9aa0b4;line-height:1.6;margin:0}
+
+/* Профиль */
+.avatar-box{
+  width:96px;height:96px;
+  margin:0 auto 16px;
+  border:4px solid var(--ac);
+  background:#14161f;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+  font-size:36px;
+}
+.avatar-box img{width:100%;height:100%;object-fit:cover}
+
+/* Саундпад */
+.pad-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:14px;
+  margin-top:15px;
+}
+.pad-btn{
+  background:#11131a;
+  border:3px solid var(--ac);
+  color:#fff;
+  padding:20px 10px;
+  font-size:10px;
+  cursor:pointer;
+  transition:.15s;
+}
+.pad-btn:hover{background:var(--ac);color:#000;transform:scale(1.03)}
+
+/* Настройки */
+.set-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:16px;
+  text-align:left;
+}
+.set-card{
+  background:rgba(10,11,15,.95);
+  border:3px solid var(--ac);
+  padding:18px;
+  font-size:10px;
+  line-height:1.8;
+}
+.set-card h4{margin:0 0 12px;color:var(--ac);font-size:11px}
+input[type=range]{width:100%;margin-top:8px;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="stars"></div>
-<div id="login" class="box">
-  <div class="moon" style="font-size:36px;margin-bottom:15px">🌙</div>
-  <h2 style="color:var(--ac);font-size:15px">* ВХОД В MOON *</h2>
-  <p style="font-size:10px;color:#ccc">* Введи пароль друга:</p>
-  <input type="password" id="pw" placeholder="***" onkeydown="if(event.key==='Enter')go()">
-  <br><button class="btn" onclick="go()">❤ ВОЙТИ</button>
-  <p id="err" style="color:#ff4444;font-size:10px;display:none;margin-top:12px">* Неверный пароль!</p>
+
+<div id="bg-layer"></div>
+
+<div id="ui-layer">
+  <!-- ЭКРАН ВХОДА -->
+  <div id="login" class="box">
+    <div class="moon-ico" style="font-size:42px;margin-bottom:14px">🌙</div>
+    <h2 style="color:var(--ac);font-size:15px;margin:0 0 14px">* ВХОД В MOON *</h2>
+    <p style="font-size:9px;color:#aaa;line-height:1.8">* Введи пароль доступа:</p>
+    <input type="password" id="pw" placeholder="***" onkeydown="if(event.key==='Enter')go()">
+    <br>
+    <button class="btn" onclick="go()">❤ ВОЙТИ</button>
+    <p id="err" style="color:#ff5555;font-size:9px;display:none;margin-top:14px">* Доступ запрещен!</p>
+  </div>
+
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+  <div id="app">
+    <div class="navbar">
+      <div class="brand">
+        <span class="moon-ico">🌙</span>
+        <span>MOON</span>
+      </div>
+      <div class="nav-tabs">
+        <button class="btn" onclick="openTab('home','* Главное меню MOON. Выбери раздел.')">⌂ МЕНЮ</button>
+        <button class="btn" onclick="openTab('profile','* Настройка профиля. Выбери ник и аватарку.')">☺ ПРОФИЛЬ</button>
+        <button class="btn" onclick="openTab('soundpad','* Саундпад. Нажимай кнопки или загрузи свой звук.')">♫ ЗВУКИ</button>
+        <button class="btn" onclick="openTab('settings','* Настройки мира: цвета, фон и яркость.')">⚙ НАСТРОЙКИ</button>
+      </div>
+    </div>
+
+    <div class="ut-dialog">
+      <span class="soul">❤</span>
+      <span id="ut"></span>
+    </div>
+
+    <!-- ВКЛАДКА: МЕНЮ -->
+    <div id="tab-home" class="tab-page active">
+      <div class="grid">
+        <div class="tile" onclick="openTab('profile','* Настройка профиля. Выбери ник и аватарку.')">
+          <span class="tile-ico">☺</span>
+          <h3>ПРОФИЛЬ</h3>
+          <p>Никнейм и аватарка</p>
+        </div>
+        <div class="tile" onclick="openTab('soundpad','* Саундпад. Нажимай кнопки или загрузи свой звук.')">
+          <span class="tile-ico">♫</span>
+          <h3>САУНДПАД</h3>
+          <p>Свои звуки по нажатию</p>
+        </div>
+        <div class="tile" onclick="openTab('settings','* Настройки мира: цвета, фон и яркость.')">
+          <span class="tile-ico">⚙</span>
+          <h3>НАСТРОЙКИ</h3>
+          <p>Цвета, фон и яркость</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: ПРОФИЛЬ -->
+    <div id="tab-profile" class="tab-page">
+      <div class="box" style="margin-top:0">
+        <div class="avatar-box" id="av-preview">🌙</div>
+        <div id="nick-display" style="font-size:14px;color:var(--ac);margin-bottom:18px">Путник</div>
+        <input type="text" id="nick-input" placeholder="Новый ник..." oninput="updateNick(this.value)">
+        <br><br>
+        <label class="btn" style="display:inline-block">
+          🖼 ЗАГРУЗИТЬ АВАТАР
+          <input type="file" accept="image/*" style="display:none" onchange="loadAvatar(event)">
+        </label>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: САУНДПАД -->
+    <div id="tab-soundpad" class="tab-page">
+      <div class="box" style="margin-top:0;max-width:750px">
+        <h3 style="font-size:13px;color:var(--ac);margin-top:0">* САУНДПАД *</h3>
+        <div class="pad-grid" id="pad-list">
+          <button class="pad-btn" onclick="playTone(520,'square')">[1] ПИКСЕЛЬ</button>
+          <button class="pad-btn" onclick="playTone(220,'sawtooth')">[2] БАС</button>
+          <button class="pad-btn" onclick="playTone(880,'sine')">[3] ЛУНА</button>
+        </div>
+        <div style="margin-top:22px;border-top:2px dashed #333;padding-top:18px">
+          <label class="btn" style="display:inline-block">
+            + ДОБАВИТЬ СВОЙ ЗВУК (MP3/WAV)
+            <input type="file" accept="audio/*" style="display:none" onchange="addCustomSound(event)">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: НАСТРОЙКИ -->
+    <div id="tab-settings" class="tab-page">
+      <div class="set-grid">
+        <div class="set-card">
+          <h4>1. ЦВЕТ ИНТЕРФЕЙСА</h4>
+          <button class="btn" style="border-color:#ff8c00;color:#ff8c00" onclick="setAc('#ff8c00')">Оранжевый</button>
+          <button class="btn" style="border-color:#a8b2d1;color:#a8b2d1" onclick="setAc('#a8b2d1')">Лунный</button>
+          <button class="btn" style="border-color:#50fa7b;color:#50fa7b" onclick="setAc('#50fa7b')">Изумруд</button>
+          <br><br>
+          Свой цвет: <input type="color" value="#a8b2d1" onchange="setAc(this.value)" style="vertical-align:middle;cursor:pointer">
+        </div>
+
+        <div class="set-card">
+          <h4>2. РАСКРАСКА ФОНА</h4>
+          Выбери цвет фона:<br><br>
+          <input type="color" value="#0b0c10" onchange="setBg(this.value)" style="width:60px;height:36px;cursor:pointer">
+          <button class="btn" onclick="setBg('#0b0c10')">Сброс</button>
+        </div>
+
+        <div class="set-card">
+          <h4>3. ЯРКОСТЬ ФОНА</h4>
+          Уровень: <span id="bg-br-val">100%</span>
+          <input type="range" min="20" max="150" value="100" oninput="setBgBr(this.value)">
+        </div>
+
+        <div class="set-card">
+          <h4>4. ЯРКОСТЬ ПАНЕЛЕЙ</h4>
+          Уровень: <span id="ui-br-val">100%</span>
+          <input type="range" min="40" max="130" value="100" oninput="setUiBr(this.value)">
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
-<div id="app">
-  <div class="top">
-    <span style="font-size:15px;color:var(--ac)"><span class="moon">🌙</span> MOON</span>
-    <button class="btn" onclick="tog()">⚙ НАСТРОЙКИ</button>
-  </div>
-  <div id="set" class="box" style="margin-top:0">
-    <h3 style="font-size:13px;color:var(--ac)">* НАСТРОЙКИ *</h3>
-    <div class="row">Цвет рамки:<br>
-      <button class="btn" style="border-color:#ff8c00;color:#ff8c00" onclick="ac('#ff8c00')">Оранжевый</button>
-      <button class="btn" style="border-color:#a8b2d1;color:#a8b2d1" onclick="ac('#a8b2d1')">Лунный</button>
-      <input type="color" value="#a8b2d1" onchange="ac(this.value)">
-    </div>
-    <div class="row">Цвет фона:<br>
-      <input type="color" value="#0e1015" onchange="bg(this.value)">
-      <button class="btn" onclick="bg('#0e1015')">Сброс</button>
-    </div>
-    <div class="row" style="border:none">Яркость: <span id="bv">100%</span><br><br>
-      <input type="range" min="40" max="130" value="100" oninput="br(this.value)" style="width:80%">
-    </div>
-    <button class="btn" onclick="tog()">❤ ГОТОВО</button>
-  </div>
-  <div class="dlg"><span id="ut"></span></div>
-  <div id="menu">
-    <div class="card" onclick="opCh()">
-      <div style="font-size:40px;margin-bottom:12px">♟️</div>
-      <h2 style="font-size:14px;color:var(--ac)">ШАХМАТЫ</h2>
-    </div>
-  </div>
-  <div id="chess" class="box" style="max-width:460px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span id="tl" style="font-size:11px;color:var(--ac)">Ход: БЕЛЫЕ</span>
-      <button class="btn" onclick="clCh()">← НАЗАД</button>
-    </div>
-    <div id="brd" class="brd"></div>
-    <button class="btn" onclick="rsCh()" style="margin-top:10px">↻ ЗАНОВО</button>
-  </div>
-</div>
+
 <script>
 function go(){
   if(document.getElementById("pw").value.trim()==="moon777"){
     document.getElementById("login").style.display="none";
     document.getElementById("app").style.display="block";
-    tp("* Привет, Никита! Лунный мир открыт. Выбери игру!");
-  }else{document.getElementById("err").style.display="block"}
-}
-function tp(t){
-  let e=document.getElementById("ut"),i=0;e.innerHTML="";
-  clearInterval(window.tm);
-  window.tm=setInterval(()=>{i<t.length?e.innerHTML+=t[i++]:clearInterval(window.tm)},35);
-}
-function tog(){let s=document.getElementById("set");s.style.display=s.style.display==="block"?"none":"block"}
-function ac(c){document.documentElement.style.setProperty('--ac',c)}
-function bg(c){document.documentElement.style.setProperty('--bg',c)}
-function br(v){document.documentElement.style.setProperty('--br',v+'%');document.getElementById('bv').innerText=v+'%'}
-const init=[['♜','♞','♝','♛','♚','♝','♞','♜'],['♟','♟','♟','♟','♟','♟','♟','♟'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['♙','♙','♙','♙','♙','♙','♙','♙'],['♖','♘','♗','♕','♔','♗','♘','♖']];
-let b=JSON.parse(JSON.stringify(init)),sel=null,tn='w';
-const isW=p=>'♙♖♘♗♕♔'.includes(p),isB=p=>'♟♜♞♝♛♚'.includes(p);
-function opCh(){document.getElementById("menu").style.display="none";document.getElementById("chess").style.display="block";tp("* Шахматы запущены! Нажми на фигуру, затем на клетку.");rnd()}
-function clCh(){document.getElementById("chess").style.display="none";document.getElementById("menu").style.display="block"}
-function rsCh(){b=JSON.parse(JSON.stringify(init));sel=null;tn='w';document.getElementById("tl").innerText="Ход: БЕЛЫЕ";rnd()}
-function rnd(){
-  let el=document.getElementById("brd");el.innerHTML="";
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    let d=document.createElement("div");
-    d.className="c "+((r+c)%2===0?"l":"d")+(sel&&sel.r===r&&sel.c===c?" sel":"");
-    d.innerText=b[r][c];
-    if(b[r][c])d.style.color=isW(b[r][c])?"#fff":"#ff8c00";
-    d.onclick=()=>clk(r,c);el.appendChild(d);
+    tp("* Добро пожаловать в MOON. Системы в норме.");
+  }else{
+    document.getElementById("err").style.display="block";
   }
 }
-function clk(r,c){
-  let p=b[r][c];
-  if(sel){
-    if(p&&((tn==='w'&&isW(p))||(tn==='b'&&isB(p)))){sel={r,c};rnd();return}
-    if(sel.r!==r||sel.c!==c){
-      b[r][c]=b[sel.r][sel.c];b[sel.r][sel.c]='';
-      tn=tn==='w'?'b':'w';document.getElementById("tl").innerText=tn==='w'?"Ход: БЕЛЫЕ":"Ход: ЧЕРНЫЕ";
-    }
-    sel=null;rnd();
-  }else if(p&&((tn==='w'&&isW(p))||(tn==='b'&&isB(p)))){sel={r,c};rnd()}
+
+function tp(t){
+  let e=document.getElementById("ut"),i=0;
+  e.innerHTML="";
+  clearInterval(window.tm);
+  window.tm=setInterval(()=>{
+    if(i<t.length){e.innerHTML+=t[i++];}
+    else{clearInterval(window.tm);}
+  },30);
+}
+
+function openTab(id,msg){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  tp(msg);
+}
+
+function setAc(c){document.documentElement.style.setProperty('--ac',c)}
+function setBg(c){document.documentElement.style.setProperty('--bg',c)}
+function setBgBr(v){
+  document.documentElement.style.setProperty('--bg-br',v+'%');
+  document.getElementById('bg-br-val').innerText=v+'%';
+}
+function setUiBr(v){
+  document.documentElement.style.setProperty('--ui-br',v+'%');
+  document.getElementById('ui-br-val').innerText=v+'%';
+}
+
+function updateNick(val){
+  document.getElementById('nick-display').innerText=val.trim()||'Путник';
+}
+function loadAvatar(e){
+  let file=e.target.files[0];
+  if(!file)return;
+  let reader=new FileReader();
+  reader.onload=function(ev){
+    document.getElementById('av-preview').innerHTML='<img src="'+ev.target.result+'">';
+  };
+  reader.readAsDataURL(file);
+}
+
+const ctx=new(window.AudioContext||window.webkitAudioContext)();
+function playTone(freq,type){
+  if(ctx.state==='suspended')ctx.resume();
+  let o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0.1,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.25);
+  o.connect(g);g.connect(ctx.destination);
+  o.start();o.stop(ctx.currentTime+0.25);
+}
+function addCustomSound(e){
+  let file=e.target.files[0];
+  if(!file)return;
+  let url=URL.createObjectURL(file);
+  let audio=new Audio(url);
+  let btn=document.createElement('button');
+  btn.className='pad-btn';
+  btn.innerText='▶ '+file.name.slice(0,12);
+  btn.onclick=function(){audio.currentTime=0;audio.play();};
+  document.getElementById('pad-list').appendChild(btn);
+  tp('* Добавлен новый звук: '+file.name);
 }
 </script>
 </body>
