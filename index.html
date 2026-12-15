@@ -189,7 +189,7 @@
         <p style="font-size: 10px; line-height: 1.8; color: #ccc;">* Введи секретный пароль, чтобы пройти дальше.</p>
         <input type="password" id="pass-input" placeholder="ПАРОЛЬ" onkeydown="if(event.key==='Enter') checkPass()">
         <br>
-        <button class="btn" onclick="playBeep(); checkPass()">❤ ВОЙТИ</button>
+<button class="btn" onclick="checkPass(); try{playBeep();}catch(e){}">❤ ВОЙТИ</button>
         <p id="error" style="color: #ff4444; font-size: 10px; display: none; margin-top: 15px;">* Неверный пароль!</p>
     </div>
 
