@@ -186,121 +186,41 @@ function answerCall() {
 
 function declineCall() { db.ref('calls/' + myId).remove(); stopRinging(); }
 
-async function joinRoom(rm) {
-  if (curRoom) leaveVoice();
-  try { 
-    locStr = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); 
-  } catch (e) { 
-    locStr = null; 
-    tp('* Нет доступа к микрофону!');
-  }
-  curRoom = rm;
-  document.getElementById('cloud-stage').style.display = 'flex';
-  document.getElementById('b-mute').style.display = locStr ? 'inline-block' : 'none';
-  rRef = db.ref('priv_rooms/' + rm);
-  let me = rRef.child('m/' + myId);
-  await me.set({ n: st.l('nk') || 'Путник', id: myId });
-  me.onDisconnect().remove();
-  rRef.child('s/' + myId).onDisconnect().remove();
+let spkCol = st.l('spkCol') || '#50fa7b';
+document.documentElement.style.setProperty('--spk', spkCol);
+window.addEventListener('DOMContentLoaded', () => {
+  let inp = document.getElementById('spk-col-inp');
+  if (inp) inp.value = spkCol;
+});
 
-  rRef.child('s/' + myId).on('child_added', async s => {
-    let m = s.val(), f = m.f; s.ref.remove();
-    if (!peers[f]) mkP(f);
-    let pc = peers[f];
-    try {
-      if (m.sdp) {
-        await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
-        if (m.sdp.type === 'offer') {
-          await pc.setLocalDescription(await pc.createAnswer());
-          rRef.child('s/' + f).push({ f: myId, sdp: pc.localDescription.toJSON() });
-        }
-      } else if (m.ice) {
-        await pc.addIceCandidate(new RTCIceCandidate(m.ice));
-      }
-    } catch (err) { console.error('WebRTC err:', err); }
-  });
-
-  rRef.child('m').on('value', s => {
-    let ms = s.val() || {}, box = document.getElementById('cloud-members'); box.innerHTML = '';
-    Object.entries(ms).forEach(([id, m]) => {
-      let u = usersCache[id] || m, avHtml = u.av ? '<img src="' + u.av + '">' : '🌙';
-      let card = document.createElement('div'); card.className = 'cloud-user';
-let v = peerVols[id] ?? 100;
-      let volHtml = id === myId ? '<div style="font-size:8px;color:#50fa7b;margin-top:6px">🎙 ЭТО ТЫ</div>' :
-        '<div class="vol-wrap" style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px">' +
-        '<span>ГРОМКОСТЬ: <b id="vtxt_' + id + '">' + v + '%</b></span>' +
-        '<input type="range" class="vol-slider" min="0" max="100" value="' + Math.min(100, v) + '" oninput="setPeerVol(\'' + id + '\',this.value)"></div>';
-      card.innerHTML = '<div class="cloud-av">' + avHtml + '</div><div class="cloud-nick" style="margin-top:6px">' + u.n + '</div>' + volHtml;
-      box.appendChild(card);
-if (id !== myId && !peers[id] && myId > id) callP(id);
-});
-Object.keys(peers).forEach(id => {
-if (!ms[id]) { peers[id].close(); delete peers[id]; delete gainNodes[id]; }
-});
-});
+function setSpkCol(c) {
+  spkCol = c;
+  st.s('spkCol', c);
+  document.documentElement.style.setProperty('--spk', c);
+  let inp = document.getElementById('spk-col-inp');
+  if (inp) inp.value = c;
 }
-function setPeerVol(id, val) {
-  peerVols[id] = val;
-  let txt = document.getElementById('vtxt_' + id); if (txt) txt.innerText = val + '%';
-  document.querySelectorAll('[id^="aud_' + id + '_"]').forEach(a => a.volume = Math.min(1, val / 100));
-}
-function mkP(id) {
-  let pc = new RTCPeerConnection({
-    iceServers: [
-      { urls: 'stun:stun.l.google.' + 'com:19302' },
-      {
-        urls: 'turn:global.relay.metered.' + 'ca:80',
-        username: '7b3065e2642dbbb6035a6966',
-        credential: 'ISTe8iXVQw5oMVwU'
-      },
-      {
-        urls: 'turn:global.relay.metered.' + 'ca:443',
-        username: '7b3065e2642dbbb6035a6966',
-        credential: 'ISTe8iXVQw5oMVwU'
-      },
-      {
-        urls: 'turns:global.relay.metered.' + 'ca:443?transport=tcp',
-        username: '7b3065e2642dbbb6035a6966',
-        credential: 'ISTe8iXVQw5oMVwU'
-      }
-    ]
-  });
-  peers[id] = pc;
-  gainNodes[id] = [];
 
-  pc.oniceconnectionstatechange = () => {
-    console.log('🔊 Статус связи с #' + id + ':', pc.iceConnectionState);
-  };
-
-  if (locStr) locStr.getTracks().forEach(t => pc.addTrack(t, locStr));
-  if (window.padStream) window.padStream.getTracks().forEach(t => pc.addTrack(t, window.padStream));
-
-  pc.onicecandidate = e => {
-    if (e.candidate) rRef.child('s/' + id).push({ f: myId, ice: e.candidate.toJSON() });
-  };
-
-    pc.ontrack = e => {
-    let stream = e.streams[0] || new MediaStream([e.track]);
-    let aid = 'aud_' + id + '_' + stream.id;
-    let a = document.getElementById(aid);
-    if (!a) {
-      a = document.createElement('audio');
-      a.id = aid;
-      a.autoplay = true;
-      a.playsInline = true;
-      document.body.appendChild(a);
-    }
-    if (a.srcObject !== stream) {
-      a.srcObject = stream;
-      a.volume = Math.min(1, (peerVols[id] ?? 100) / 100);
-      const tryPlay = () => a.play().catch(() => {
-        document.addEventListener('touchstart', () => a.play(), { once: true });
-        document.addEventListener('click', () => a.play(), { once: true });
-      });
-      setTimeout(tryPlay, 100);
-    }
-  };
-  return pc;
+let vadTimers = {};
+function watchVoice(id, stream) {
+  if (!stream || !stream.getAudioTracks().length) return;
+  try {
+    let ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    let src = ac.createMediaStreamSource(stream);
+    let an = ac.createAnalyser();
+    an.fftSize = 256;
+    src.connect(an);
+    let data = new Uint8Array(an.frequencyBinCount);
+    clearInterval(vadTimers[id]);
+    vadTimers[id] = setInterval(() => {
+      if (!curRoom) { clearInterval(vadTimers[id]); ac.close().catch(() => {}); return; }
+      an.getByteFrequencyData(data);
+      let avg = data.reduce((a, b) => a + b, 0) / data.length;
+      let av = document.getElementById('cav_' + id);
+      if (av) av.classList.toggle('speaking', avg > 14 && !(id === myId && muted));
+    }, 80);
+  } catch (e) {}
 }
 
 async function callP(id) {
