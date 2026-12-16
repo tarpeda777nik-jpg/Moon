@@ -269,16 +269,27 @@ function openCinema(code) {
     }
   });
 
+   let chatLoaded = false;
+  let lastChatKeys = new Set();
+
   cinRef.child('chat').limitToLast(50).on('value', s => {
     let box = document.getElementById('cin-msgs');
+    if (!box) return;
     box.innerHTML = '';
-    Object.values(s.val() || {}).forEach(m => {
+    let entries = Object.entries(s.val() || {});
+    entries.forEach(([k, m]) => {
       let d = el('div', { className: 'cin-msg' });
       let b = el('b', { style: 'color:var(--ac)' }, m.n + ': ');
       d.appendChild(b);
       d.appendChild(document.createTextNode(m.t));
       box.appendChild(d);
+
+      if (chatLoaded && !lastChatKeys.has(k)) {
+        spawnFlyMsg(m.n, m.t);
+      }
+      lastChatKeys.add(k);
     });
+    chatLoaded = true;
     box.scrollTop = box.scrollHeight;
   });
 }
@@ -550,4 +561,20 @@ async function searchCinemaVideos() {
   }, '🔎 ОТКРЫТЬ ПОИСК YOUTUBE В НОВОЙ ВКЛАДКЕ');
   wrap.appendChild(ytLink);
   grid.appendChild(wrap);
+}
+function spawnFlyMsg(nick, text) {
+  let scr = document.getElementById('cin-screen');
+  if (!scr) return;
+  let layer = scr.querySelector('.cin-danmaku-layer');
+  if (!layer) {
+    layer = el('div', { className: 'cin-danmaku-layer' });
+    scr.appendChild(layer);
+  }
+  let topPct = 6 + Math.floor(Math.random() * 58);
+  let item = el('div', { className: 'cin-fly-msg', style: 'top:' + topPct + '%' });
+  let b = el('b', { style: 'color:#ffd166' }, nick + ': ');
+  item.appendChild(b);
+  item.appendChild(document.createTextNode(text));
+  item.onanimationend = () => item.remove();
+  layer.appendChild(item);
 }
