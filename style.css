@@ -7,9 +7,9 @@
 
 * {
   font-family: 'Press Start 2P', monospace;
+  font-weight: 700;
   box-sizing: border-box;
 }
-
 :root {
   --ac: #5a3826;
   --bg-br: 100%;
