@@ -454,14 +454,22 @@ async function switchAccount() {
   location.reload();
 }
 const DEFAULT_CATALOG = [
-  { title: '🎄 Новогодний плейлист 2027 (Музыка)', url: 'https://rutube.ru', thumb: '' },
-  { title: '🎬 Морозко (1964) — Фильм-сказка', url: 'https://rutube.ru', thumb: '' },
-  { title: '⚔️ Алёша Попович и Тугарин Змей', url: 'https://rutube.ru', thumb: '' },
-  { title: '🌊 Lofi Hip Hop — Чилл для фона', url: 'https://youtube.com', thumb: 'https://ytimg.com' }
+  { title: '🌊 Lofi Hip Hop Radio — Чилл для фона', url: 'https://youtube.com', thumb: 'https://ytimg.com' },
+  { title: '🌌 Космос и Земля с МКС 4K (Релакс)', url: 'https://youtube.com', thumb: 'https://ytimg.com' },
+  { title: '🔥 Уютный камин 4K со звуком треска дров', url: 'https://youtube.com', thumb: 'https://ytimg.com' },
+  { title: '🌧️ Дождь за окном и ночной город', url: 'https://youtube.com', thumb: 'https://ytimg.com' }
 ];
 
 let savedCatalog = {};
 let activeCatTab = 'search';
+
+function getYtThumb(url) {
+  let p = parseVideoEmbed(url);
+  if (p.type === 'yt' && p.id) {
+    return 'https://ytimg.com' + p.id + '/mqdefault.jpg';
+  }
+  return '';
+}
 
 function toggleCinCatalog() {
   let box = document.getElementById('cin-catalog-box');
@@ -489,7 +497,7 @@ function switchCatTab(mode) {
   else {
     let grid = document.getElementById('cin-catalog-grid');
     if (grid && !grid.children.length) {
-      grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1;margin:6px 0' }, '* Введи название фильма, мультика или музыки сверху и нажми НАЙТИ.'));
+      grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1;margin:6px 0' }, '* Введи запрос для поиска на YouTube и нажми НАЙТИ.'));
     }
   }
 }
@@ -512,8 +520,9 @@ function renderVideoCards(items, allowDelete) {
   items.forEach(item => {
     let card = el('div', { className: 'cin-vid-card' });
     let thumbBox = el('div', { className: 'cin-vid-thumb' });
-    if (item.thumb) {
-      thumbBox.appendChild(el('img', { src: item.thumb, style: 'width:100%;height:100%;object-fit:cover' }));
+    let imgUrl = item.thumb || getYtThumb(item.url);
+    if (imgUrl) {
+      thumbBox.appendChild(el('img', { src: imgUrl, style: 'width:100%;height:100%;object-fit:cover' }));
     } else {
       thumbBox.innerText = '🎬';
     }
@@ -535,58 +544,78 @@ function renderVideoCards(items, allowDelete) {
 }
 
 function renderSavedCatalog() {
-  let custom = Object.entries(savedCatalog).map(([k, v]) => ({ key: k, title: v.title, url: v.url, thumb: v.thumb || '' })).reverse();
+  let custom = Object.entries(savedCatalog).map(([k, v]) => ({
+    key: k,
+    title: v.title,
+    url: v.url,
+    thumb: v.thumb || getYtThumb(v.url)
+  })).reverse();
   renderVideoCards([...custom, ...DEFAULT_CATALOG], true);
 }
 
 async function searchCinemaVideos() {
   let q = document.getElementById('cin-search-q').value.trim();
   let grid = document.getElementById('cin-catalog-grid');
-  if (!q) return tp('* Введи название для поиска!');
+  if (!q) return tp('* Введи название для поиска на YouTube!');
   grid.innerHTML = '';
-  grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1' }, '⏳ Ищем на RuTube...'));
+  grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1' }, '⏳ Ищем на YouTube...'));
 
-  try {
-    let apiUrl = 'https://rutube.' + 'ru/api/search/video/?query=' + encodeURIComponent(q) + '&page=1&format=json';
-    let res = await fetch(apiUrl);
-    if (!res.ok) throw new Error('CORS');
-    let data = await res.json();
-    let list = (data.results || []).slice(0, 16).map(v => ({
-      title: v.title || 'Видео RuTube',
-      url: v.video_url || ('https://rutube.' + 'ru/video/' + v.id + '/'),
-      thumb: v.thumbnail_url || ''
-    }));
-    renderVideoCards(list, false);
-  } catch (e) {
-    // Запасной вариант через публичный CORS-прокси, если браузер заблокировал прямой запрос
+  const mirrors = [
+    'https://nadeko.net',
+    'https://nerdvpn.de',
+    'https://f5.si',
+    'https://kavin.rocks'
+  ];
+
+  for (let i = 0; i < mirrors.length; i++) {
     try {
-      let target = 'https://rutube.' + 'ru/api/search/video/?query=' + encodeURIComponent(q) + '&page=1&format=json';
-      let proxy = 'https://api.allorigins.' + 'win/get?url=' + encodeURIComponent(target);
-      let r2 = await fetch(proxy);
-      let j2 = await r2.json();
-      let data = JSON.parse(j2.contents);
-      let list = (data.results || []).slice(0, 16).map(v => ({
-        title: v.title || 'Видео RuTube',
-        url: v.video_url || ('https://rutube.' + 'ru/video/' + v.id + '/'),
-        thumb: v.thumbnail_url || ''
-      }));
-      renderVideoCards(list, false);
-    } catch (err) {
-      grid.innerHTML = '';
-      grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1;color:#a31616' }, '* Не удалось загрузить поиск. Используй «⭐ ПОДБОРКА ЗАЛА» или вставь ссылку вручную!'));
-    }
+      let ctrl = new AbortController();
+      let tid = setTimeout(() => ctrl.abort(), 5000);
+      let res = await fetch(mirrors.at(i) + encodeURIComponent(q), { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (!res.ok) continue;
+      let data = await res.json();
+      let raw = Array.isArray(data) ? data : (data.items || []);
+      let list = raw.filter(v => v.videoId || (v.url && v.url.includes('v='))).slice(0, 16).map(v => {
+        let vid = v.videoId || (v.url ? v.url.split('v=').at(1).split('&').at(0) : '');
+        return {
+          title: v.title || 'Видео YouTube',
+          url: 'https://youtube.com' + vid,
+          thumb: 'https://ytimg.com' + vid + '/mqdefault.jpg'
+        };
+      });
+      if (list.length) {
+        renderVideoCards(list, false);
+        return;
+      }
+    } catch (e) {}
   }
+
+  grid.innerHTML = '';
+  let wrap = el('div', { style: 'grid-column:1/-1;display:flex;flex-direction:column;gap:8px;align-items:flex-start' });
+  wrap.appendChild(el('span', { style: 'font-size:9px;color:#a31616' }, '* Зеркала поиска YouTube сейчас недоступны в вашей сети.'));
+  let ytLink = el('a', {
+    href: 'https://youtube.com' + encodeURIComponent(q),
+    target: '_blank',
+    className: 'btn b-org',
+    style: 'text-decoration:none;display:inline-block'
+  }, '🔎 ОТКРЫТЬ ПОИСК YOUTUBE В НОВОЙ ВКЛАДКЕ');
+  wrap.appendChild(ytLink);
+  grid.appendChild(wrap);
 }
 
 async function saveToCatalog() {
   let url = document.getElementById('cin-url').value.trim();
   if (!url) return tp('* Сначала вставь ссылку на видео в поле!');
+  let p = parseVideoEmbed(url);
+  if (p.type !== 'yt') return tp('* В подборку можно сохранять только ссылки на YouTube-видео!');
   if (!db) return;
-  let name = prompt('Как назвать это видео в подборке?', 'Крутое видео');
+  let name = prompt('Как назвать это видео в подборке?', 'Видео YouTube');
   if (!name) return;
   await db.ref('cinema_catalog').push({
     title: name.trim(),
-    url: url,
+    url: 'https://youtube.com' + p.id,
+    thumb: 'https://ytimg.com' + p.id + '/mqdefault.jpg',
     by: st.l('nk') || 'Путник',
     ts: Date.now()
   });
