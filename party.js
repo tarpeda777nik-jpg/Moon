@@ -568,13 +568,15 @@ function spawnFlyMsg(nick, text) {
   let host = document.fullscreenElement || document.body;
   let topPct = 10 + Math.floor(Math.random() * 50);
 
-  let item = el('div', {
+  let item = el('span', {
     className: 'cin-fly-msg',
     style: [
       'position:fixed',
       'left:100vw',
       'top:' + topPct + '%',
-      'width:max-content',
+      'display:inline-block',
+      'width:auto',
+      'height:auto',
       'max-width:85vw',
       'white-space:nowrap',
       'overflow:hidden',
@@ -582,8 +584,8 @@ function spawnFlyMsg(nick, text) {
       'font-size:14px',
       'font-weight:bold',
       'color:#ffffff',
-      'background:rgba(15, 14, 24, 0.78)',
-      'border:1.5px solid rgba(255, 255, 255, 0.55)',
+      'background:rgba(15, 14, 24, 0.82)',
+      'border:1.5px solid rgba(255, 255, 255, 0.6)',
       'border-radius:18px',
       'padding:8px 16px',
       'text-shadow:0 2px 4px rgba(0, 0, 0, 0.95)',
