@@ -565,18 +565,46 @@ async function searchCinemaVideos() {
   grid.appendChild(wrap);
 }
 function spawnFlyMsg(nick, text) {
-  let scr = document.getElementById('cin-screen');
-  if (!scr) return;
-  let layer = scr.querySelector('.cin-danmaku-layer');
-  if (!layer) {
-    layer = el('div', { className: 'cin-danmaku-layer' });
-    scr.appendChild(layer);
-  }
-  let topPct = 6 + Math.floor(Math.random() * 58);
-  let item = el('div', { className: 'cin-fly-msg', style: 'top:' + topPct + '%' });
+  let host = document.fullscreenElement || document.body;
+  let topPct = 10 + Math.floor(Math.random() * 50);
+
+  let item = el('div', {
+    className: 'cin-fly-msg',
+    style: [
+      'position:fixed',
+      'left:100vw',
+      'top:' + topPct + '%',
+      'width:max-content',
+      'max-width:85vw',
+      'white-space:nowrap',
+      'overflow:hidden',
+      'text-overflow:ellipsis',
+      'font-size:14px',
+      'font-weight:bold',
+      'color:#ffffff',
+      'background:rgba(15, 14, 24, 0.78)',
+      'border:1.5px solid rgba(255, 255, 255, 0.55)',
+      'border-radius:18px',
+      'padding:8px 16px',
+      'text-shadow:0 2px 4px rgba(0, 0, 0, 0.95)',
+      'box-shadow:0 6px 16px rgba(0, 0, 0, 0.5)',
+      'pointer-events:none',
+      'z-index:2147483647'
+    ].join(';')
+  });
+
   let b = el('b', { style: 'color:#ffd166' }, nick + ': ');
   item.appendChild(b);
   item.appendChild(document.createTextNode(text));
-  item.onanimationend = () => item.remove();
-  layer.appendChild(item);
+  host.appendChild(item);
+
+  let dist = window.innerWidth + item.offsetWidth + 80;
+  let anim = item.animate(
+    [
+      { transform: 'translateX(0px)' },
+      { transform: 'translateX(-' + dist + 'px)' }
+    ],
+    { duration: 7500, easing: 'linear', fill: 'forwards' }
+  );
+  anim.onfinish = () => item.remove();
 }
