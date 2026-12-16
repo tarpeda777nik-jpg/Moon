@@ -68,7 +68,7 @@
               <button class="btn b-red" onclick="toggleCinCatalog()">✖</button>
             </div>
             <div id="cin-search-bar" style="display:flex;gap:8px;flex-wrap:wrap">
-              <input id="cin-search-q" placeholder="Найти фильм, мультик, клип на RuTube..." style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key==='Enter')searchCinemaVideos()">
+                           <input id="cin-search-q" placeholder="Найти видео на YouTube..." style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key==='Enter')searchCinemaVideos()">
               <button class="btn b-grn" onclick="searchCinemaVideos()">НАЙТИ</button>
             </div>
             <div id="cin-catalog-grid" class="cin-cat-grid"></div>
@@ -147,7 +147,7 @@
     </div>
   </div>
     <script src="app.js?v=2"></script>
-   <script src="party.js?v=13"></script>
+   <script src="party.js?v=14"></script>
   <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
