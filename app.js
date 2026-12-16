@@ -3,9 +3,22 @@ const st = {
   l(k) { return localStorage.getItem('moon_' + k); }
 };
 
+function applyTheme(mode) {
+  const theme = (mode === 'night') ? 'night' : 'sunset';
+  document.body.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'night' ? '#090d1a' : '#c89b8c');
+}
+
 async function loadAll() {
   let ac = st.l('ac'); if (ac) document.documentElement.style.setProperty('--ac', ac);
-  let bg = st.l('bg'); if (bg) document.documentElement.style.setProperty('--bg', bg);
+  let bg = st.l('bg');
+  if (bg === 'night' || bg === 'sunset') {
+    applyTheme(bg);
+  } else {
+    applyTheme('sunset');
+    st.s('bg', 'sunset');
+  }
   let bb = st.l('bb'); if (bb) { document.documentElement.style.setProperty('--bg-br', bb + '%'); document.getElementById('bg-v').innerText = bb + '%'; document.getElementById('sl-bg').value = bb; }
   let ub = st.l('ub'); if (ub) { document.documentElement.style.setProperty('--ui-br', ub + '%'); document.getElementById('ui-v').innerText = ub + '%'; document.getElementById('sl-ui').value = ub; }
   let nk = st.l('nk'); if (nk) { document.getElementById('nick-display').innerText = nk; document.getElementById('nick-input').value = nk; }
@@ -26,6 +39,7 @@ function go() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  applyTheme(st.l('bg'));
   if (st.l('auth') === '1') enterApp('* С возвращением в MOON.');
 });
 
@@ -41,7 +55,7 @@ function tab(id, m) {
 }
 
 function setAc(c) { document.documentElement.style.setProperty('--ac', c); st.s('ac', c); }
-function setBg(c) { document.documentElement.style.setProperty('--bg', c); st.s('bg', c); }
+function setBg(mode) { applyTheme(mode); st.s('bg', mode); }
 function setBgBr(v) { document.documentElement.style.setProperty('--bg-br', v + '%'); document.getElementById('bg-v').innerText = v + '%'; st.s('bb', v); }
 function setUiBr(v) { document.documentElement.style.setProperty('--ui-br', v + '%'); document.getElementById('ui-v').innerText = v + '%'; st.s('ub', v); }
 
