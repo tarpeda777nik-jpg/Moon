@@ -776,3 +776,56 @@ border-radius: 0 !important;
 width: 100% !important;
 height: calc(100vh - 38px) !important;
 }
+/* Увеличенный и более жирный читаемый шрифт поверх жидкого стекла */
+.glass {
+  font-size: 12px;
+  color: #19131c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+body[data-theme="night"] .glass {
+  color: #ffffff;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+.btn {
+  font-size: 11px;
+  padding: 13px 18px;
+  color: #19131c;
+  letter-spacing: 0.4px;
+}
+
+body[data-theme="night"] .btn {
+  color: #ffffff;
+}
+
+input[type=password],
+input[type=text],
+input:not([type=color]):not([type=range]):not([type=file]) {
+  font-size: 11px;
+  color: #140f17;
+}
+
+body[data-theme="night"] input[type=password],
+body[data-theme="night"] input[type=text],
+body[data-theme="night"] input:not([type=color]):not([type=range]):not([type=file]) {
+  color: #ffffff;
+}
+
+.ut-bar {
+  font-size: 11px;
+  color: #19131c;
+}
+
+body[data-theme="night"] .ut-bar {
+  color: #ffffff;
+}
+
+.id-badge,
+.friend-item,
+.notif-item,
+.msg,
+.cin-msgs,
+.cin-msg {
+  font-size: 11px;
+}
