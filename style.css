@@ -878,31 +878,35 @@ body[data-theme="night"] .ut-bar {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* Бегущие сообщения чата поверх экрана кинотеатра */
+/* Бегущие сообщения чата поверх всего экрана и полноэкранного плеера */
 .cin-danmaku-layer {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  z-index: 15;
+  z-index: 99999;
+}
+
+.cin-player:fullscreen .cin-danmaku-layer {
+  position: absolute;
 }
 
 .cin-fly-msg {
   position: absolute;
   left: 100%;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   color: #ffffff;
-  background: rgba(15, 14, 22, 0.42);
+  background: rgba(15, 14, 22, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 16px;
-  padding: 6px 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 18px;
+  padding: 8px 16px;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
   will-change: transform;
-  animation: flyAcross 7.5s linear forwards;
+  animation: flyAcross 8s linear forwards;
 }
 
 @keyframes flyAcross {
@@ -910,6 +914,6 @@ body[data-theme="night"] .ut-bar {
     transform: translateX(0);
   }
   100% {
-    transform: translateX(calc(-100vw - 100%));
+    transform: translateX(calc(-100vw - 120%));
   }
 }
