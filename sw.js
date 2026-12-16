@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moon-clean-v21';
+const CACHE_NAME = 'moon-clean-v22';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(
