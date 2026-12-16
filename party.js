@@ -456,22 +456,6 @@ async function switchAccount() {
 const YT_WATCH = 'https://www.youtube.' + 'com/watch?v=';
 const YT_IMG = 'https://i.ytimg.' + 'com/vi/';
 
-const DEFAULT_CATALOG = [
-  { title: '🌊 Lofi Hip Hop Radio — Чилл для фона', url: YT_WATCH + 'jfKfPfyJRdk', thumb: YT_IMG + 'jfKfPfyJRdk/mqdefault.jpg' },
-  { title: '🌌 Земля из космоса 4K (МКС Прямой эфир)', url: YT_WATCH + 'xRPjKQtRXR8', thumb: YT_IMG + 'xRPjKQtRXR8/mqdefault.jpg' },
-  { title: '🔥 Уютный камин 4K со звуком дров', url: YT_WATCH + 'L_LUpnjgPso', thumb: YT_IMG + 'L_LUpnjgPso/mqdefault.jpg' },
-  { title: '🌧️ Дождь и ночной киберпанк-город', url: YT_WATCH + 'mPZkdNFkNps', thumb: YT_IMG + 'mPZkdNFkNps/mqdefault.jpg' }
-];
-
-let savedCatalog = {};
-let activeCatTab = 'search';
-
-function getYtThumb(url) {
-  let p = parseVideoEmbed(url);
-  if (p.type === 'yt' && p.id) return YT_IMG + p.id + '/mqdefault.jpg';
-  return '';
-}
-
 function toggleCinCatalog() {
   let box = document.getElementById('cin-catalog-box');
   if (!box) return;
@@ -480,26 +464,9 @@ function toggleCinCatalog() {
     return;
   }
   box.style.display = 'flex';
-  if (db) {
-    db.ref('cinema_catalog').off();
-    db.ref('cinema_catalog').on('value', s => {
-      savedCatalog = s.val() || {};
-      if (activeCatTab === 'saved') renderSavedCatalog();
-    });
-  }
-  switchCatTab(activeCatTab);
-}
-
-function switchCatTab(mode) {
-  activeCatTab = mode;
-  let sBar = document.getElementById('cin-search-bar');
-  if (sBar) sBar.style.display = (mode === 'search') ? 'flex' : 'none';
-  if (mode === 'saved') renderSavedCatalog();
-  else {
-    let grid = document.getElementById('cin-catalog-grid');
-    if (grid && !grid.children.length) {
-      grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1;margin:6px 0' }, '* Введи запрос для поиска на YouTube и нажми НАЙТИ.'));
-    }
+  let grid = document.getElementById('cin-catalog-grid');
+  if (grid && !grid.children.length) {
+    grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1;margin:6px 0' }, '* Введи название ролика сверху и нажми НАЙТИ.'));
   }
 }
 
@@ -511,7 +478,7 @@ function playFromCatalog(url, title) {
   tp('* Включено: ' + title);
 }
 
-function renderVideoCards(items, allowDelete) {
+function renderVideoCards(items) {
   let grid = document.getElementById('cin-catalog-grid');
   grid.innerHTML = '';
   if (!items.length) {
@@ -521,9 +488,8 @@ function renderVideoCards(items, allowDelete) {
   items.forEach(item => {
     let card = el('div', { className: 'cin-vid-card' });
     let thumbBox = el('div', { className: 'cin-vid-thumb' });
-    let imgUrl = item.thumb || getYtThumb(item.url);
-    if (imgUrl) {
-      thumbBox.appendChild(el('img', { src: imgUrl, style: 'width:100%;height:100%;object-fit:cover' }));
+    if (item.thumb) {
+      thumbBox.appendChild(el('img', { src: item.thumb, style: 'width:100%;height:100%;object-fit:cover' }));
     } else {
       thumbBox.innerText = '🎬';
     }
@@ -531,27 +497,8 @@ function renderVideoCards(items, allowDelete) {
     card.appendChild(thumbBox);
     card.appendChild(titleEl);
     card.onclick = () => playFromCatalog(item.url, item.title);
-
-    if (allowDelete && item.key) {
-      let del = el('button', { className: 'btn b-red', style: 'padding:6px 10px;font-size:8px;align-self:flex-end' }, 'УДАЛИТЬ');
-      del.onclick = e => {
-        e.stopPropagation();
-        db.ref('cinema_catalog/' + item.key).remove();
-      };
-      card.appendChild(del);
-    }
     grid.appendChild(card);
   });
-}
-
-function renderSavedCatalog() {
-  let custom = Object.entries(savedCatalog).map(([k, v]) => ({
-    key: k,
-    title: v.title,
-    url: v.url,
-    thumb: v.thumb || getYtThumb(v.url)
-  })).reverse();
-  renderVideoCards([...custom, ...DEFAULT_CATALOG], true);
 }
 
 async function searchCinemaVideos() {
@@ -586,7 +533,7 @@ async function searchCinemaVideos() {
         };
       });
       if (list.length) {
-        renderVideoCards(list, false);
+        renderVideoCards(list);
         return;
       }
     } catch (e) {}
@@ -603,22 +550,4 @@ async function searchCinemaVideos() {
   }, '🔎 ОТКРЫТЬ ПОИСК YOUTUBE В НОВОЙ ВКЛАДКЕ');
   wrap.appendChild(ytLink);
   grid.appendChild(wrap);
-}
-
-async function saveToCatalog() {
-  let url = document.getElementById('cin-url').value.trim();
-  if (!url) return tp('* Сначала вставь ссылку на видео в поле!');
-  let p = parseVideoEmbed(url);
-  if (p.type !== 'yt') return tp('* В подборку можно сохранять только ссылки на YouTube-видео!');
-  if (!db) return;
-  let name = prompt('Как назвать это видео в подборке?', 'Видео YouTube');
-  if (!name) return;
-  await db.ref('cinema_catalog').push({
-    title: name.trim(),
-    url: YT_WATCH + p.id,
-    thumb: YT_IMG + p.id + '/mqdefault.jpg',
-    by: st.l('nk') || 'Путник',
-    ts: Date.now()
-  });
-  tp('* Видео сохранено в общую подборку зала!');
 }
