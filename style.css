@@ -1,4 +1,9 @@
-@import url('https://googleapis.com');
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  src: url(https://gstatic.com) format('truetype');
+}
 
 * {
   font-family: 'Press Start 2P', monospace;
@@ -68,12 +73,13 @@ body[data-theme="night"] {
   color: #eef2ff;
 }
 
-body[data-theme="night"] #bg-layer {
-  background-color: #060811;
+body[data-theme="night"] #bg-layer,
+html[data-theme="night"] #bg-layer {
+  background-color: #060811 !important;
   background-image:
     radial-gradient(ellipse at 20% 20%, rgba(76, 98, 175, 0.24) 0%, transparent 55%),
     radial-gradient(ellipse at 82% 78%, rgba(118, 72, 168, 0.22) 0%, transparent 55%),
-    linear-gradient(180deg, #05070f 0%, #0b1024 55%, #121833 100%);
+    linear-gradient(180deg, #05070f 0%, #0b1024 55%, #121833 100%) !important;
 }
 
 /* Многослойное звёздное небо с плавным движением */
