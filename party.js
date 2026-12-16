@@ -383,26 +383,28 @@ function renderCinemaPlayer(url) {
     }
   }
 
-  if (!isOwner) {
-    let bar = el('div', { style: 'display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d101b;font-size:9px;width:100%' });
-    bar.appendChild(el('span', null, '👑 Управляет создатель зала'));
-    let right = el('div', { style: 'display:flex;align-items:center;gap:8px' });
-    if (p.type === 'video' || p.type === 'yt') {
-      let volSpan = el('span', null, '🔊 ');
-      let rng = el('input', { type: 'range', min: '0', max: '100', value: '100', style: 'width:80px' });
-      rng.oninput = () => {
-        if (p.type === 'video') { let v = document.getElementById('cin-vid'); if (v) v.volume = rng.value / 100; }
-        if (p.type === 'yt' && ytPlayer) ytPlayer.setVolume(rng.value);
-      };
-      volSpan.appendChild(rng);
-      right.appendChild(volSpan);
-    }
-    let fsBtn = el('button', { className: 'btn' }, '⛶');
-    fsBtn.onclick = () => box.requestFullscreen();
-    right.appendChild(fsBtn);
-    bar.appendChild(right);
-    wrap.appendChild(bar);
+  let bar = el('div', { style: 'display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(13,16,27,0.85);color:#fff;font-size:9px;width:100%' });
+  bar.appendChild(el('span', null, isOwner ? '👑 Ты создатель зала' : '👑 Управляет создатель зала'));
+  let right = el('div', { style: 'display:flex;align-items:center;gap:8px' });
+  if (!isOwner && (p.type === 'video' || p.type === 'yt')) {
+    let volSpan = el('span', null, '🔊 ');
+    let rng = el('input', { type: 'range', min: '0', max: '100', value: '100', style: 'width:80px' });
+    rng.oninput = () => {
+      if (p.type === 'video') { let v = document.getElementById('cin-vid'); if (v) v.volume = rng.value / 100; }
+      if (p.type === 'yt' && ytPlayer) ytPlayer.setVolume(rng.value);
+    };
+    volSpan.appendChild(rng);
+    right.appendChild(volSpan);
   }
+  let fsBtn = el('button', { className: 'btn' }, '⛶ НА ВЕСЬ ЭКРАН');
+  fsBtn.onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else box.requestFullscreen();
+  };
+  right.appendChild(fsBtn);
+  bar.appendChild(right);
+  wrap.appendChild(bar);
+
 
   box.appendChild(wrap);
 
@@ -410,7 +412,7 @@ function renderCinemaPlayer(url) {
     const initYT = () => {
       ytPlayer = new YT.Player('yt-box', {
         videoId: p.id,
-        playerVars: { autoplay: 1, controls: isOwner ? 1 : 0, disablekb: isOwner ? 0 : 1, rel: 0 },
+               playerVars: { autoplay: 1, controls: isOwner ? 1 : 0, disablekb: isOwner ? 0 : 1, rel: 0, fs: 0 },
         events: {
           onStateChange: e => {
             if (!isOwner || cinSyncLock || !cinRef) return;
