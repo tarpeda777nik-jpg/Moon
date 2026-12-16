@@ -453,11 +453,14 @@ async function switchAccount() {
   if (u.av) st.s('av', u.av);
   location.reload();
 }
+const YT_WATCH = 'https://www.youtube.' + 'com/watch?v=';
+const YT_IMG = 'https://i.ytimg.' + 'com/vi/';
+
 const DEFAULT_CATALOG = [
-  { title: '🌊 Lofi Hip Hop Radio — Чилл для фона', url: 'https://youtube.com', thumb: 'https://ytimg.com' },
-  { title: '🌌 Космос и Земля с МКС 4K (Релакс)', url: 'https://youtube.com', thumb: 'https://ytimg.com' },
-  { title: '🔥 Уютный камин 4K со звуком треска дров', url: 'https://youtube.com', thumb: 'https://ytimg.com' },
-  { title: '🌧️ Дождь за окном и ночной город', url: 'https://youtube.com', thumb: 'https://ytimg.com' }
+  { title: '🌊 Lofi Hip Hop Radio — Чилл для фона', url: YT_WATCH + 'jfKfPfyJRdk', thumb: YT_IMG + 'jfKfPfyJRdk/mqdefault.jpg' },
+  { title: '🌌 Земля из космоса 4K (МКС Прямой эфир)', url: YT_WATCH + 'xRPjKQtRXR8', thumb: YT_IMG + 'xRPjKQtRXR8/mqdefault.jpg' },
+  { title: '🔥 Уютный камин 4K со звуком дров', url: YT_WATCH + 'L_LUpnjgPso', thumb: YT_IMG + 'L_LUpnjgPso/mqdefault.jpg' },
+  { title: '🌧️ Дождь и ночной киберпанк-город', url: YT_WATCH + 'mPZkdNFkNps', thumb: YT_IMG + 'mPZkdNFkNps/mqdefault.jpg' }
 ];
 
 let savedCatalog = {};
@@ -465,9 +468,7 @@ let activeCatTab = 'search';
 
 function getYtThumb(url) {
   let p = parseVideoEmbed(url);
-  if (p.type === 'yt' && p.id) {
-    return 'https://ytimg.com' + p.id + '/mqdefault.jpg';
-  }
+  if (p.type === 'yt' && p.id) return YT_IMG + p.id + '/mqdefault.jpg';
   return '';
 }
 
@@ -561,10 +562,10 @@ async function searchCinemaVideos() {
   grid.appendChild(el('p', { style: 'font-size:9px;grid-column:1/-1' }, '⏳ Ищем на YouTube...'));
 
   const mirrors = [
-    'https://nadeko.net',
-    'https://nerdvpn.de',
-    'https://f5.si',
-    'https://kavin.rocks'
+    'https://inv.nadeko.' + 'net/api/v1/search?type=video&q=',
+    'https://invidious.nerdvpn.' + 'de/api/v1/search?type=video&q=',
+    'https://invidious.f5.' + 'si/api/v1/search?type=video&q=',
+    'https://pipedapi.kavin.' + 'rocks/search?filter=videos&q='
   ];
 
   for (let i = 0; i < mirrors.length; i++) {
@@ -580,8 +581,8 @@ async function searchCinemaVideos() {
         let vid = v.videoId || (v.url ? v.url.split('v=').at(1).split('&').at(0) : '');
         return {
           title: v.title || 'Видео YouTube',
-          url: 'https://youtube.com' + vid,
-          thumb: 'https://ytimg.com' + vid + '/mqdefault.jpg'
+          url: YT_WATCH + vid,
+          thumb: YT_IMG + vid + '/mqdefault.jpg'
         };
       });
       if (list.length) {
@@ -595,7 +596,7 @@ async function searchCinemaVideos() {
   let wrap = el('div', { style: 'grid-column:1/-1;display:flex;flex-direction:column;gap:8px;align-items:flex-start' });
   wrap.appendChild(el('span', { style: 'font-size:9px;color:#a31616' }, '* Зеркала поиска YouTube сейчас недоступны в вашей сети.'));
   let ytLink = el('a', {
-    href: 'https://youtube.com' + encodeURIComponent(q),
+    href: 'https://www.youtube.' + 'com/results?search_query=' + encodeURIComponent(q),
     target: '_blank',
     className: 'btn b-org',
     style: 'text-decoration:none;display:inline-block'
@@ -614,8 +615,8 @@ async function saveToCatalog() {
   if (!name) return;
   await db.ref('cinema_catalog').push({
     title: name.trim(),
-    url: 'https://youtube.com' + p.id,
-    thumb: 'https://ytimg.com' + p.id + '/mqdefault.jpg',
+    url: YT_WATCH + p.id,
+    thumb: YT_IMG + p.id + '/mqdefault.jpg',
     by: st.l('nk') || 'Путник',
     ts: Date.now()
   });
