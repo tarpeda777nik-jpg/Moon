@@ -91,6 +91,8 @@ function meLocalFillBots() {
 
 function meLocalStart() {
   if (!ME.local) return;
+  ME_localTimers.forEach(t => clearTimeout(t));
+  ME_localTimers = [];
   meLocalFillBots();
   const cats = ME.cats.length ? ME.cats : ME_CAT_POOL.map(c => c.id);
   const spicy = document.getElementById('me-spicy-chk') ? document.getElementById('me-spicy-chk').checked : false;
@@ -104,43 +106,62 @@ function meLocalNextRound() {
   const q = mePickQuestion();
   const seats = {};
   ME.order.forEach(pid => { seats[pid] = { status: 'waiting', pts: (ME.state.seats && ME.state.seats[pid] ? ME.state.seats[pid].pts : 0) || 0 }; });
-  meLocalSet({ phase: 'question', round: r, question: { q: q.q, kw: q.kw, c: q.c }, deadline: Date.now() + ME_ROUND_MS, answers: {}, results: {}, seats });
-  ME_localTimers.push(setTimeout(() => {
-    if (ME.local && ME.state.phase === 'question') {
-      meLocalSet({ phase: 'answer', deadline: Date.now() + 25000 });
-      ME_localTimers.push(setTimeout(() => meLocalReveal(), 25000));
-    }
-  }, ME_ROUND_MS));
+  meLocalSet({ phase: 'answer', round: r, question: { q: q.q, kw: q.kw, c: q.c }, deadline: Date.now() + ME_ROUND_MS, answers: {}, results: {}, seats });
   ME.order.filter(p => ME.players[p] && ME.players[p].isBot).forEach((pid, i) => {
-    ME_localTimers.push(setTimeout(() => {
-      if (!ME.local || ME.state.phase !== 'question') return;
-      const seatsNow = Object.assign({}, ME.state.seats);
-      seatsNow[pid] = Object.assign({}, seatsNow[pid], { status: 'ready' });
-      meLocalSet({ seats: seatsNow });
-      meLocalChat(ME.players[pid].n, ME_BOT_CHAT[Math.floor(Math.random() * ME_BOT_CHAT.length)]);
-    }, 2000 + Math.random() * 4000 + i * 300));
+    ME_localTimers.push(setTimeout(() => meLocalBotStep(pid, r, 'ready'), 2000 + Math.random() * 4000 + i * 300));
+    ME_localTimers.push(setTimeout(() => meLocalBotStep(pid, r, 'answer'), 6000 + Math.random() * 8000 + i * 500));
   });
+  const talker = ME.order.filter(p => ME.players[p] && ME.players[p].isBot)[0];
+  if (talker) ME_localTimers.push(setTimeout(() => meLocalBotStep(talker, r, 'chat'), 8000 + Math.random() * 6000));
+  ME_localTimers.push(setTimeout(() => meLocalReveal(r), ME_ROUND_MS));
+}
+
+function meLocalBotStep(pid, r, kind) {
+  if (!ME.local || !ME.state || ME.state.round !== r || ME.state.phase !== 'answer') return;
+  const bot = ME.players[pid];
+  if (!bot) return;
+  if (kind === 'answer') {
+    const answers = Object.assign({}, ME.state.answers, { [pid]: { text: meBotPick(meFullQ(ME.state.question)), ts: Date.now() } });
+    meLocalSet({ answers });
+    return;
+  }
+  if (kind === 'ready') {
+    const seats = Object.assign({}, ME.state.seats);
+    seats[pid] = Object.assign({}, seats[pid], { status: 'ready' });
+    meLocalSet({ seats });
+    return;
+  }
+  meLocalChat(bot.n, ME_BOT_CHAT[Math.floor(Math.random() * ME_BOT_CHAT.length)]);
+}
+
+function meFullQ(q) {
+  const all = (ME_QUESTIONS || []).concat(ME_FALLBACK_QUESTIONS);
+  return all.find(x => x.q === q.q) || Object.assign({ stop: [], rare: ['звезда'] }, q);
 }
 
 function meLocalSet(patch) {
   ME.state = Object.assign({}, ME.state, patch);
-  meRoomTick(ME.state);
   meRenderSeats();
+  meRoomTick(ME.state);
   meUpdateHud();
 }
 
-function meLocalReveal() {
-  if (!ME.local || !ME.state) return;
-  const q = ME.state.question;
-  const question = ME_QUESTIONS.find(x => x.q === q.q) || q;
+async function meLocalReveal(r) {
+  if (!ME.local || !ME.state || ME.state.round !== r || ME.state.phase !== 'answer') return;
+  const q = meFullQ(ME.state.question);
+  const answers = ME.state.answers || {};
   const prevSeats = ME.state.seats || {};
+  const rated = await Promise.all(ME.order.slice().map(pid => {
+    const isBot = !!(ME.players[pid] && ME.players[pid].isBot);
+    const text = answers[pid] ? answers[pid].text : (isBot ? meBotPick(q) : '');
+    const timeout = new Promise(res => setTimeout(() => res({ lvl: 5, reason: 'timeout' }), 4000));
+    return Promise.race([meRate(text, q), timeout]).then(res => [pid, text, res]);
+  }));
+  if (!ME.local) return;
   const results = {}, seats = {};
-  const bots = ME.order.filter(p => ME.players[p] && ME.players[p].isBot);
-  ME.order.forEach(pid => {
-    const isBot = bots.indexOf(pid) >= 0;
-    const text = isBot ? meBotPick(question) : ((ME.state.answers && ME.state.answers[pid] && ME.state.answers[pid].text) || '');
-    const lvl = 1 + Math.floor(Math.random() * 10);
-    results[pid] = { answer: text || '—', lvl, pts: ME_LEVELS[lvl - 1].pts, reason: 'local' };
+  rated.forEach(([pid, text, res]) => {
+    const lvl = res.lvl || 5;
+    results[pid] = { answer: text || '—', lvl, pts: ME_LEVELS[lvl - 1].pts, reason: res.reason };
     seats[pid] = { status: 'revealed', lvl, pts: ((prevSeats[pid] && prevSeats[pid].pts) || 0) + ME_LEVELS[lvl - 1].pts };
   });
   meLocalSet({ phase: 'reveal', results, seats });
@@ -295,10 +316,7 @@ function meBotAct() {
     });
   }
   if (st.phase === 'lobby' || st.phase === 'final') {
-    if (Math.random() < 0.02) {
-      const b = bots[Math.floor(Math.random() * bots.length)];
-      if (b && ME.ref) ME.ref.child('chat').push({ n: b.n, t: ME_BOT_CHAT[Math.floor(Math.random() * ME_BOT_CHAT.length)], ts: Date.now() });
-    }
+    return;
   }
 }
 
@@ -424,7 +442,12 @@ function meRoomTick(st) {
   } else if (st.phase === 'answer') {
     meSetTimer(st.deadline);
     const env = document.querySelector('.me-envelope');
-    if (env) env.className = 'me-envelope sealed';
+    const q = st.question;
+    if (env && q) {
+      env.className = 'me-envelope open';
+      const qEl = env.querySelector('.me-env-q');
+      if (qEl) qEl.innerText = q.q;
+    }
     if (note) note.innerText = 'Пишите ответы! ⏱';
   } else if (st.phase === 'reveal') {
     meSetTimer(null);
@@ -509,13 +532,14 @@ async function meSubmitAnswer(text) {
   if (!ME.state || (ME.state.phase !== 'answer' && ME.state.phase !== 'question')) return tp('* Сейчас нельзя отвечать!');
   if (ME.state.answers && ME.state.answers[myId]) return tp('* Ты уже ответил!');
   if (!text || !text.trim()) return tp('* Напиши ответ!');
-  const q = ME_QUESTIONS.find(x => x.q === ME.state.question.q) || ME.state.question;
   const ans = { text: text.trim(), lvl: 0, ts: Date.now() };
   ME.state = Object.assign({}, ME.state, { answers: Object.assign({}, ME.state.answers, { [myId]: ans }) });
   if (ME.ref) ME.ref.child('answers/' + myId).set(ans).catch(() => {});
   tp('* Ответ отправлен!');
   const inp = document.getElementById('me-answer-inp');
   if (inp) inp.value = '';
+  if (ME.local) return meLocalReveal(ME.state.round);
+  const q = meFullQ(ME.state.question);
   meRate(text, q).then(res => { ans.lvl = res.lvl; if (ME.ref) ME.ref.child('answers/' + myId + '/lvl').set(res.lvl).catch(() => {}); });
 }
 
@@ -579,18 +603,23 @@ function meLeave(silent) {
 }
 
 function meStartRound() {
-  if (!ME.local) {
-    ME.local = true;
-    ME.isHost = true;
-    meDetach();
-    ME.local = true;
-    ME.owner = myId;
-    ME.bots = true;
-    ME.state = { phase: 'lobby', round: 0, totalRounds: ME.totalRounds, spicy: false, seats: {}, answers: {} };
-    ME.players = { [myId]: { id: myId, n: st.l('nk') || 'Путник', av: st.l('av') || '', isBot: false } };
-    ME.order = [myId];
+  try {
+    if (!ME.local) {
+      meDetach();
+      ME.local = true;
+      ME.isHost = true;
+      ME.owner = myId;
+      ME.bots = true;
+      ME.code = ME.code || 'LOCAL';
+      ME.state = { phase: 'lobby', round: 0, totalRounds: ME.totalRounds, spicy: false, seats: {}, answers: {} };
+      ME.players = { [myId]: { id: myId, n: st.l('nk') || 'Путник', av: st.l('av') || '', isBot: false } };
+      ME.order = [myId];
+    }
+    meLocalStart();
+  } catch (err) {
+    console.error(err);
+    alert('Ошибка старта: ' + err.message);
   }
-  meLocalStart();
 }
 
 function meStartGame(withBots) {
