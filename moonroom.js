@@ -108,7 +108,7 @@ function meLocalNextRound() {
   const q = mePickQuestion();
   const seats = {};
   ME.order.forEach(pid => { seats[pid] = { status: 'waiting', pts: (ME.state.seats && ME.state.seats[pid] ? ME.state.seats[pid].pts : 0) || 0 }; });
-  meLocalSet({ phase: 'answer', round: r, question: { q: q.q, kw: q.kw, c: q.c }, deadline: Date.now() + ME_ROUND_MS, answers: {}, results: {}, seats });
+  meLocalSet({ phase: 'answer', round: r, question: { q: q.q, kw: q.kw, c: q.c }, deadline: Date.now() + ME_ROUND_MS, answers: {}, results: {}, seats, _earlyReveal: false });
   ME.order.filter(p => ME.players[p] && ME.players[p].isBot).forEach((pid, i) => {
     ME_localTimers.push(setTimeout(() => meLocalBotStep(pid, r, 'ready'), 2000 + Math.random() * 4000 + i * 300));
     ME_localTimers.push(setTimeout(() => meLocalBotStep(pid, r, 'answer'), 6000 + Math.random() * 8000 + i * 500));
@@ -362,7 +362,7 @@ function meSeatX(i, n) {
 }
 function meSeatY(i, n) {
   if (n <= 1) return '82%';
-  const frac = n === 5 ? [0.86, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
+  const frac = n === 5 ? [0.78, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
   return (frac[i % frac.length] * 100) + '%';
 }
 
