@@ -23,6 +23,7 @@
         <div style="font-size:15px;color:var(--ac)"><span class="moon-ico">🌙</span> MOON</div>
         <div>
           <button class="btn" onclick="tab('cinema','* Совместный просмотр видео с чатом.')">🎬 КИНО</button>
+          <button class="btn" onclick="tab('game','* Мини-игра КОНВЕРТ ЛУНЫ и пати до 5 человек.')">🌙 КОНВЕРТ ЛУНЫ</button>
           <button class="btn" onclick="tab('friends','* Твои друзья и приглашения в зал.')">☺ ДРУЗЬЯ</button>
           <button class="btn" onclick="tab('profile','* Твой профиль и вечный ID.')">☻ ПРОФИЛЬ</button>
           <button class="btn" onclick="tab('notifs','* Входящие уведомления.')">🔔 УВЕДОМЛЕНИЯ<span id="notif-badge" class="badge-cnt">0</span></button>
@@ -79,6 +80,34 @@
               </div>
             </div>
           </div>
+        </div>
+      </div></div>
+
+      <div id="tab-game" class="tab-page"><div class="glass" style="max-width:560px">
+        <h4 style="font-size:10px;color:var(--ac);margin-top:0">* КОНВЕРТ ЛУНЫ</h4>
+        <p style="font-size:8px;color:#9aa3bd;margin:0 0 8px">Лови падающие капли лунного света, двигая мышью или стрелками. 3 жизни.</p>
+        <canvas id="mp-canvas" style="width:100%;max-width:360px;border-radius:12px;display:block;touch-action:none"></canvas>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <button id="mp-start" class="btn b-org" onclick="mpStart()">▶ СТАРТ</button>
+          <span id="mp-hud" style="font-size:9px;color:var(--ac)">ОЧКИ: 0   ЖИЗНИ: ♥♥♥</span>
+        </div>
+
+        <h4 style="font-size:10px;color:var(--ac);margin-top:18px">* ПАТИ (ДО 5 ЧЕЛОВЕК)</h4>
+        <div id="gp-lobby" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn b-grn" onclick="gpCreate()">+ СОЗДАТЬ ПАТИ</button>
+          <input id="gp-code-inp" placeholder="Код пати (4 буквы)..." style="width:180px;margin:0">
+          <button class="btn" onclick="gpJoinByCode()">ВОЙТИ</button>
+        </div>
+        <div id="gp-room" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <span style="font-size:10px;color:var(--ac)">🌙 ПАТИ: <b id="gp-room-id"></b></span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <button class="btn b-grn" onclick="gpToggleInvite()">+ ПРИГЛАСИТЬ ДРУГА</button>
+              <button class="btn b-red" onclick="gpLeave()">✖ ВЫЙТИ</button>
+            </div>
+          </div>
+          <div id="gp-members" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px;background:rgba(255,255,255,0.04);border-radius:10px"></div>
+          <div id="gp-invite-box" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding:8px;background:rgba(255,255,255,0.04);border-radius:10px"></div>
         </div>
       </div></div>
 
@@ -140,7 +169,9 @@
     </div>
   </div>
     <script src="app.js?v=2"></script>
-   <script src="party.js?v=21"></script>
+   <script src="party.js?v=22"></script>
+   <script src="moonphase.js?v=1"></script>
+   <script src="party5.js?v=1"></script>
   <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

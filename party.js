@@ -171,6 +171,11 @@ function renderNotifs(data) {
       let accBtn = el('button', { className: 'btn b-grn' }, '✔ ВОЙТИ');
       accBtn.onclick = () => acceptCinema(k, v.room);
       btns.appendChild(accBtn);
+    } else if (v.type === 'party') {
+      txt.innerText = '🌙 ' + v.nick + ' приглашает тебя в пати #' + v.room + '!';
+      let accBtn = el('button', { className: 'btn b-grn' }, '✔ ВОЙТИ');
+      accBtn.onclick = () => gpAccept(k, v.room);
+      btns.appendChild(accBtn);
     } else {
       txt.innerText = '🔔 ' + (v.text || v.nick || 'Новое уведомление');
     }
