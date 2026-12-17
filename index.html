@@ -23,7 +23,7 @@
         <div style="font-size:15px;color:var(--ac)"><span class="moon-ico">🌙</span> MOON</div>
         <div>
           <button class="btn" onclick="tab('cinema','* Совместный просмотр видео с чатом.')">🎬 КИНО</button>
-          <button class="btn" onclick="tab('game','* Мини-игра КОНВЕРТ ЛУНЫ и пати до 5 человек.')">🌙 КОНВЕРТ ЛУНЫ</button>
+          <button class="btn" onclick="tab('game','* Мини-игра ЛУННЫЙ КОНВЕРТ и пати до 5 человек.')">🌙 ЛУННЫЙ КОНВЕРТ</button>
           <button class="btn" onclick="tab('friends','* Твои друзья и приглашения в зал.')">☺ ДРУЗЬЯ</button>
           <button class="btn" onclick="tab('profile','* Твой профиль и вечный ID.')">☻ ПРОФИЛЬ</button>
           <button class="btn" onclick="tab('notifs','* Входящие уведомления.')">🔔 УВЕДОМЛЕНИЯ<span id="notif-badge" class="badge-cnt">0</span></button>
@@ -83,7 +83,7 @@
         </div>
       </div></div>
 
-      <div id="tab-game" class="tab-page"><div class="glass" style="max-width:560px">
+      <div id="tab-game" class="tab-page"><div class="glass" id="game-glass" style="max-width:1280px;width:min(1280px,95vw);margin:0 auto">
         <h4 style="font-size:10px;color:var(--ac);margin-top:0">* ЛУННЫЙ КОНВЕРТ</h4>
         <p style="font-size:8px;color:#9aa3bd;margin:0 0 8px">Отвечай на вопросы, получай редкие ответы и собирай конверты!</p>
 
@@ -111,7 +111,8 @@
                     <div class="me-sub">КОМНАТА: <b id="me-code"></b> • РАУНД <b id="me-round">0/5</b> <span id="me-spicy-badge" class="me-spicy" style="display:none">🌶️ БЕЗ ЦЕНЗУРЫ</span></div>
                   </div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    <button id="me-start-btn" class="btn b-grn" onclick="meStartGame()">▶ СТАРТ ИГРЫ</button>
+                    <button id="me-start-btn" class="btn b-grn" onclick="meStartGame()" style="display:none">▶ НАЧАТЬ ИГРУ</button>
+                    <button id="me-bots-btn" class="btn b-org" onclick="meStartGame(true)" style="display:none">🤖 ТЕСТ С БОТАМИ</button>
                     <button class="btn b-grn" onclick="gpToggleInvite()">+ ПОЗВАТЬ ДРУГА</button>
                     <button class="btn b-red" onclick="meLeave()">✕ ВЫЙТИ</button>
                   </div>

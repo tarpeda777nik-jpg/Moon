@@ -275,6 +275,8 @@ function meUpdateHud() {
   }
   const startBtn = document.getElementById('me-start-btn');
   if (startBtn) startBtn.style.display = meOwner() && ME.state.phase === 'lobby' ? 'inline-block' : 'none';
+  const botsBtn = document.getElementById('me-bots-btn');
+  if (botsBtn) botsBtn.style.display = meOwner() && ME.state.phase === 'lobby' ? 'inline-block' : 'none';
 }
 
 function meRoomTick(st) {
@@ -448,15 +450,16 @@ function meLeave(silent) {
   if (!silent) tp('* Ты вышел из комнаты.');
 }
 
-function meStartGame() {
+function meStartGame(withBots) {
   if (!meOwner() || !ME.ref) return;
+  if (withBots) { ME.bots = true; meBotFill(); }
   const cats = ME.cats.length ? ME.cats : ME_CAT_POOL.map(c => c.id);
   const spicy = document.getElementById('me-spicy-chk') ? document.getElementById('me-spicy-chk').checked : false;
   ME.ref.child('state').set({
     phase: 'lobby', round: 0, totalRounds: ME.totalRounds,
     cats, spicy, question: null, deadline: 0, results: {}, seats: {}, answers: {}
   });
-  setTimeout(() => meNextRound(), 800);
+  setTimeout(() => meNextRound(), withBots ? 1500 : 800);
 }
 
 function meNextRound() {
