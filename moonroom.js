@@ -392,7 +392,6 @@ function meRenderSeats() {
   const env = el('div', { className: 'me-envelope idle' });
   env.appendChild(el('div', { className: 'me-env-flap' }));
   env.appendChild(el('div', { className: 'me-env-body' }));
-  env.appendChild(el('div', { className: 'me-env-q' }, '...?'));
   center.appendChild(timer);
   center.appendChild(env);
   if (ME.state && ME.state.phase === 'lobby') {
@@ -402,6 +401,7 @@ function meRenderSeats() {
   }
   center.appendChild(el('div', { id: 'me-center-note', className: 'me-center-note' }, ''));
   table.appendChild(center);
+  table.appendChild(el('div', { className: 'me-env-q' }, '...?'));
 
   const stMap = ME.state && ME.state.seats ? ME.state.seats : {};
   order.forEach((pid, idx) => {
@@ -459,25 +459,27 @@ function meRoomTick(st) {
     meSetTimer(null);
     const env = document.querySelector('.me-envelope');
     if (env) env.className = 'me-envelope idle';
+    const qPlate = document.querySelector('.me-env-q');
+    if (qPlate) qPlate.classList.add('hidden');
     if (note) note.innerText = 'Ждём игроков...';
   } else if (st.phase === 'question') {
     meSetTimer(st.deadline);
     const env = document.querySelector('.me-envelope');
     const q = st.question;
+    const qPlate = document.querySelector('.me-env-q');
     if (env && q) {
       env.className = 'me-envelope open';
-      const qEl = env.querySelector('.me-env-q');
-      if (qEl) qEl.innerText = q.q;
+      if (qPlate) { qPlate.innerText = q.q; qPlate.classList.remove('hidden'); }
     }
     if (note) note.innerText = 'Раунд ' + st.round;
   } else if (st.phase === 'answer') {
     meSetTimer(st.deadline);
     const env = document.querySelector('.me-envelope');
     const q = st.question;
+    const qPlate = document.querySelector('.me-env-q');
     if (env && q) {
       env.className = 'me-envelope open';
-      const qEl = env.querySelector('.me-env-q');
-      if (qEl) qEl.innerText = q.q;
+      if (qPlate) { qPlate.innerText = q.q; qPlate.classList.remove('hidden'); }
     }
     if (note) note.innerText = 'Пишите ответы! ⏱';
   } else if (st.phase === 'reveal') {
