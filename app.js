@@ -47,6 +47,8 @@ function tp(t) {
   let e = document.getElementById('ut'), i = 0;
   e.innerHTML = ''; clearInterval(window.tm);
   window.tm = setInterval(() => { if (i < t.length) e.innerHTML += t[i++]; else clearInterval(window.tm); }, 26);
+  clearTimeout(window.tpHide);
+  window.tpHide = setTimeout(() => { e.innerHTML = ''; }, 2500);
 }
 
 function tab(id, m) {

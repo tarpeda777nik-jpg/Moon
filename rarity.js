@@ -31,7 +31,7 @@ async function meWikiHits(query) {
   try {
     const url = ME_WIKI_API + '?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=' + encodeURIComponent('"' + query + '"');
     const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 4000);
+    const tid = setTimeout(() => ctrl.abort(), 1500);
     const res = await fetch(url, { signal: ctrl.signal });
     clearTimeout(tid);
     if (!res.ok) throw new Error('http');
@@ -92,5 +92,13 @@ async function meRate(answer, q) {
   return { lvl: Math.min(10, Math.max(2, lvl)), reason: 'wiki', wordHits, pairHits };
 }
 
+const ME_LV_COLOR = ['#a8b2d1', '#8fd3ff', '#7ee787', '#50fa7b', '#ffd166', '#ffb86c', '#ff8b7b', '#ff6b6b', '#c792ea', '#ff79c6'];
+
+function meLevelInfo(lvl) {
+  const L = ME_LEVELS[Math.min(10, Math.max(1, lvl || 1)) - 1];
+  return { lvl: L.lvl, name: L.name, points: L.pts, color: ME_LV_COLOR[L.lvl - 1], comment: L.desc };
+}
+
 window.ME_LEVELS = ME_LEVELS;
+window.meLevelInfo = meLevelInfo;
 window.meRate = meRate;

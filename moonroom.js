@@ -148,24 +148,30 @@ function meLocalSet(patch) {
 
 async function meLocalReveal(r) {
   if (!ME.local || !ME.state || ME.state.round !== r || ME.state.phase !== 'answer') return;
+  meLocalSet({ phase: 'reveal' });
   const q = meFullQ(ME.state.question);
   const answers = ME.state.answers || {};
   const prevSeats = ME.state.seats || {};
   const rated = await Promise.all(ME.order.slice().map(pid => {
     const isBot = !!(ME.players[pid] && ME.players[pid].isBot);
     const text = answers[pid] ? answers[pid].text : (isBot ? meBotPick(q) : '');
-    const timeout = new Promise(res => setTimeout(() => res({ lvl: 5, reason: 'timeout' }), 4000));
+    const timeout = new Promise(res => setTimeout(() => res({ lvl: 5, reason: 'timeout' }), 1500));
     return Promise.race([meRate(text, q), timeout]).then(res => [pid, text, res]);
   }));
-  if (!ME.local) return;
+  if (!ME.local || !ME.state || ME.state.round !== r) return;
   const results = {}, seats = {};
   rated.forEach(([pid, text, res]) => {
     const lvl = res.lvl || 5;
-    results[pid] = { answer: text || '—', lvl, pts: ME_LEVELS[lvl - 1].pts, reason: res.reason };
-    seats[pid] = { status: 'revealed', lvl, pts: ((prevSeats[pid] && prevSeats[pid].pts) || 0) + ME_LEVELS[lvl - 1].pts };
+    const info = meLevelInfo(lvl);
+    results[pid] = { answer: text || '—', lvl, pts: info.points, name: info.name, color: info.color, reason: res.reason };
+    seats[pid] = { status: 'revealed', lvl, pts: ((prevSeats[pid] && prevSeats[pid].pts) || 0) + info.points };
   });
-  meLocalSet({ phase: 'reveal', results, seats });
-  ME_localTimers.push(setTimeout(() => meLocalNextRound(), 9000));
+  meLocalSet({ results, seats });
+  ME_localTimers.push(setTimeout(() => {
+    if (!ME.local || !ME.state || ME.state.round !== r) return;
+    if (r >= ME.totalRounds) meLocalSet({ phase: 'final' });
+    else meLocalNextRound();
+  }, 7000));
 }
 
 function meLocalChat(n, t) {
@@ -342,7 +348,7 @@ function meSeatX(i, n) {
 }
 function meSeatY(i, n) {
   if (n <= 1) return '82%';
-  const frac = n === 5 ? [0.84, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
+  const frac = n === 5 ? [0.86, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
   return (frac[i % frac.length] * 100) + '%';
 }
 
@@ -396,6 +402,7 @@ function meRenderSeats() {
     seat.appendChild(badge);
     table.appendChild(seat);
   });
+  table.appendChild(el('div', { id: 'me-reveals', className: 'me-reveals' }));
 }
 
 function meUpdateHud() {
@@ -451,7 +458,7 @@ function meRoomTick(st) {
     if (note) note.innerText = 'Пишите ответы! ⏱';
   } else if (st.phase === 'reveal') {
     meSetTimer(null);
-    meRunReveal(st);
+    if (st.results && Object.keys(st.results).length) meRunReveal(st);
   } else if (st.phase === 'final') {
     meSetTimer(null);
     meShowFinal(st);
@@ -475,27 +482,25 @@ function meSetTimer(deadline) {
 
 function meRunReveal(st) {
   const note = document.getElementById('me-center-note');
-  let order = ME.order.slice();
-  const myIdx = order.indexOf(myId);
-  if (myIdx > 0) { order.splice(myIdx, 1); order.push(myId); }
-  let i = 0;
-  const step = () => {
-    if (i >= order.length) {
-      if (note) note.innerText = 'Следующий раунд скоро...';
-      return;
-    }
-    const pid = order[i];
-    const p = ME.players[pid];
-    const res = st.results && st.results[pid];
-    const env = document.createElement('div');
-    env.className = 'me-mini-env ' + ((res && res.lvl) ? 'lv' + res.lvl : 'lv1');
-    env.innerHTML = '<div class="me-mini-flap"></div><div class="me-mini-body">' + (p ? p.n : pid) + '<br><b>' + (res ? res.answer : '—') + '</b><br>' + (res ? ME_LEVELS[res.lvl - 1].name + ' +' + ME_LEVELS[res.lvl - 1].pts : 'нет ответа') + '</div>';
-    document.getElementById('me-reveals').appendChild(env);
-    i++;
-    setTimeout(step, 900);
-  };
-  document.getElementById('me-reveals').innerHTML = '';
-  step();
+  const box = document.getElementById('me-reveals');
+  if (!box) return;
+  box.innerHTML = '';
+  const order = ME.order.slice();
+  order.sort((a, b) => ((st.results[b] && st.results[b].pts) || 0) - ((st.results[a] && st.results[a].pts) || 0));
+  order.forEach(pid => {
+    const p = ME.players[pid] || { n: pid };
+    const res = st.results && st.results[pid] || { answer: '—', lvl: 1, pts: 0, name: '—' };
+    const info = meLevelInfo(res.lvl);
+    const card = document.createElement('div');
+    card.className = 'me-rcard';
+    card.style.setProperty('--lc', info.color);
+    card.innerHTML = '<div class="me-rcard-name">' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</div>' +
+      '<div class="me-rcard-ans">' + (res.answer || '—') + '</div>' +
+      '<div class="me-rcard-lvl">' + info.name + '</div>' +
+      '<div class="me-rcard-pts">+' + info.points + '</div>';
+    box.appendChild(card);
+  });
+  if (note) note.innerText = 'Вскрытие! Следующий раунд через 7 сек';
 }
 
 function meShowFinal(st) {
@@ -526,6 +531,13 @@ function meShowFinal(st) {
   });
   document.getElementById('me-final').style.display = 'block';
   document.getElementById('me-room').style.display = 'none';
+  const best = document.getElementById('me-best');
+  if (best) {
+    best.innerHTML = '<b>ЛУЧШИЕ ОТВЕТЫ</b>';
+    Object.values(st.results || {}).sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 3).forEach(r => {
+      best.appendChild(el('div', {}, '«' + (r.answer || '—') + '» — ' + (r.name || '') + ' +' + (r.pts || 0)));
+    });
+  }
 }
 
 async function meSubmitAnswer(text) {
@@ -538,7 +550,7 @@ async function meSubmitAnswer(text) {
   tp('* Ответ отправлен!');
   const inp = document.getElementById('me-answer-inp');
   if (inp) inp.value = '';
-  if (ME.local) return meLocalReveal(ME.state.round);
+  if (ME.local) return;
   const q = meFullQ(ME.state.question);
   meRate(text, q).then(res => { ans.lvl = res.lvl; if (ME.ref) ME.ref.child('answers/' + myId + '/lvl').set(res.lvl).catch(() => {}); });
 }
