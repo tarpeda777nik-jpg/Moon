@@ -1,0 +1,530 @@
+const ME = {
+  ref: null, code: null, owner: null, bots: false,
+  players: {}, order: [], me: myId,
+  state: null, cats: [], totalRounds: 5,
+  timer: null, ticking: false,
+  revealIdx: 0
+};
+
+const ME_CAT_POOL = ME_CATS.filter(c => !c.adult);
+const ME_BOT_NAMES = ['Муромец', 'Космич', 'Ананас', 'Лунатик', 'Тапок', 'Борис', 'Ландыш', 'Котлета', 'Шлем', 'Вихрь'];
+const ME_BOT_REACT = ['😂', '😱', '🤯', '👑', '🔥', '🌙', '💀', '🤔', '✨'];
+const ME_BOT_CHAT = ['гооооо', 'это пиздец жёстко', 'я не выспался', 'что там?', 'жду', 'не верю', '10 из 10', 'я пас', 'можете в дарксайде поиграть'];
+
+function meShuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function meBotPick(q) {
+  const pool = [q.rare[Math.floor(Math.random() * q.rare.length)], ...q.stop, q.kw, 'звезда', 'аномалия', 'космос', 'мой носок'];
+  return meShuffle(pool)[Math.random() < 0.4 ? Math.floor(Math.random() * 3) : Math.floor(Math.random() * pool.length)];
+}
+
+function mePickQuestion() {
+  let pool = ME_QUESTIONS.filter(q => ME.cats.includes(q.c) || (q.c === 'spicy' && ME.state && ME.state.spicy));
+  if (!pool.length) pool = ME_QUESTIONS.filter(q => ME.cats.includes(q.c));
+  if (!pool.length) pool = ME_QUESTIONS;
+  return meShuffle(pool.slice())[0];
+}
+
+function meOwner() { return ME.owner === myId; }
+
+function meMeColor(i) {
+  const colors = ['#a8b2d1', '#ff8b7b', '#50fa7b', '#ffd166', '#c792ea'];
+  return colors[i % colors.length];
+}
+
+function meSetChatVisible(show) { document.getElementById('me-chat').style.display = show ? 'flex' : 'none'; }
+
+function meRoomOpen(code, cats, opts) {
+  if (ME.ref) {
+    ME.ref.child('members').off();
+    ME.ref.child('state').off();
+    ME.ref.child('chat').off('child_added');
+    ME.ref.child('owner').off();
+    ME.ref = null;
+  }
+  ME.code = code;
+  ME.cats = cats && cats.length ? cats : ME_CAT_POOL.map(c => c.id);
+  ME.bots = !!(opts && opts.bots);
+  ME.state = null; ME.players = {}; ME.order = [];
+  ME.revealIdx = 0;
+
+  document.getElementById('gp-lobby').style.display = 'none';
+  document.getElementById('gp-room').style.display = 'block';
+  document.getElementById('me-code').innerText = '#' + code;
+  document.getElementById('me-round').innerText = '0/' + ME.totalRounds;
+  document.getElementById('me-final').style.display = 'none';
+  document.getElementById('me-room').style.display = 'block';
+
+  ME.ref = db.ref('meRooms/' + code);
+  ME.ref.child('members/' + myId).set({ id: myId, n: st.l('nk') || 'Путник', av: st.l('av') || '', isBot: false });
+  ME.ref.child('members/' + myId).onDisconnect().remove();
+
+  ME.ref.child('owner').on('value', s => {
+    ME.owner = s.val();
+    if (!ME.owner) { ME.ref.child('owner').set(myId); ME.owner = myId; }
+    meUpdateHud();
+  });
+
+  ME.ref.child('members').on('value', s => {
+    ME.players = s.val() || {};
+    ME.order = Object.keys(ME.players).sort();
+    meRenderMembers(); meRenderSeats(); meBotFill(); meBotAct();
+  });
+
+  ME.ref.child('chat').on('child_added', snap => meAppendChatMsg(snap.val()));
+
+  ME.ref.child('state').on('value', s => {
+    const prev = ME.state;
+    ME.state = s.val();
+    if (!ME.state) return;
+    if (!prev || ME.state.phase !== prev.phase || ME.state.round !== prev.round) {
+      meRoomTick(ME.state);
+    }
+    if (!prev || ME.state.seats !== prev.seats || ME.state.phase !== prev.phase) {
+      meRenderSeats();
+    }
+    meUpdateHud();
+  });
+
+  meLoadChat();
+  meSetChatVisible(true);
+  meRenderCatChips();
+}
+
+function meRenderCatChips() {
+  const box = document.getElementById('me-cat-chips');
+  if (!box || box.children.length) return;
+  const spicyChk = document.getElementById('me-spicy-chk');
+  ME_CATS.forEach(cat => {
+    const b = el('button', { className: 'btn', style: 'padding:6px 10px;font-size:8px' }, cat.icon + ' ' + cat.name);
+    b.dataset.cat = cat.id;
+    if (cat.adult) {
+      b.style.opacity = '0.4';
+      b.title = 'Только при включённой категории 18+';
+    }
+    b.onclick = () => {
+      if (cat.adult && !(spicyChk && spicyChk.checked)) {
+        tp('* Включи «БЕЗ ЦЕНЗУРЫ 🌶️ (18+)» для этой темы!');
+        return;
+      }
+      const i = ME.cats.indexOf(cat.id);
+      if (i >= 0) { ME.cats.splice(i, 1); b.style.opacity = '0.4'; }
+      else { ME.cats.push(cat.id); b.style.opacity = '1'; }
+    };
+    box.appendChild(b);
+  });
+  if (spicyChk) {
+    spicyChk.onchange = () => {
+      const spicyBtn = box.querySelector('[data-cat="spicy"]');
+      if (spicyBtn) spicyBtn.style.opacity = spicyChk.checked ? '1' : '0.4';
+      if (!spicyChk.checked) {
+        const i = ME.cats.indexOf('spicy');
+        if (i >= 0) { ME.cats.splice(i, 1); spicyBtn.style.opacity = '0.4'; }
+      }
+    };
+  }
+}
+
+function meBotFill() {
+  if (!meOwner()) return;
+  const realCount = Object.values(ME.players).filter(p => !p.isBot).length;
+  const botsNeeded = ME.bots ? Math.max(0, PARTY_MAX - realCount) : 0;
+  const botsNow = Object.values(ME.players).filter(p => p.isBot).length;
+  const need = botsNeeded - botsNow;
+  for (let i = 0; i < need; i++) {
+    const name = ME_BOT_NAMES[Math.floor(Math.random() * ME_BOT_NAMES.length)] + '_' + Math.floor(100 + Math.random() * 900);
+    const id = 'bot_' + Math.random().toString(36).slice(2, 8);
+    ME.ref.child('members/' + id).set({ id, n: name, av: '', isBot: true });
+  }
+}
+
+let ME_botLastAct = 0;
+function meBotAct() {
+  if (!ME.ref || !ME.state) return;
+  const st = ME.state;
+  const bots = Object.values(ME.players).filter(p => p.isBot);
+  if (!bots.length) return;
+  const now = Date.now();
+  if (now - ME_botLastAct < 8000) return;
+  ME_botLastAct = now;
+  if (st.phase === 'question' && !st._botsAsked) {
+    ME.ref.child('state').update({ _botsAsked: true });
+    const q = ME_QUESTIONS.find(x => x.q === st.question.q) || st.question;
+    bots.forEach((b, i) => {
+      setTimeout(() => {
+        if (ME.ref && ME.state && ME.state.phase === 'question') ME.ref.child('answers/' + b.id).set({ text: meBotPick(q), lvl: 0, ts: Date.now() });
+      }, 3000 + i * 2500 + Math.random() * 2000);
+    });
+    if (Math.random() < 0.5) {
+      setTimeout(() => ME.ref.child('chat').push({ n: '🤖', t: 'боты думают...', ts: Date.now() }), 1500);
+    }
+  }
+  if (st.phase === 'answer') {
+    const pending = bots.filter(b => !(st.answers && st.answers[b.id]));
+    pending.forEach((b, i) => {
+      setTimeout(() => {
+        if (ME.ref && ME.state && ME.state.phase === 'answer') {
+          const q = ME_QUESTIONS.find(x => x.q === st.question.q) || st.question;
+          ME.ref.child('answers/' + b.id).set({ text: meBotPick(q), lvl: 0, ts: Date.now() });
+        }
+      }, 4000 + i * 3000 + Math.random() * 3000);
+    });
+  }
+  if (st.phase === 'lobby' || st.phase === 'final') {
+    if (Math.random() < 0.02) {
+      const b = bots[Math.floor(Math.random() * bots.length)];
+      if (b && ME.ref) ME.ref.child('chat').push({ n: b.n, t: ME_BOT_CHAT[Math.floor(Math.random() * ME_BOT_CHAT.length)], ts: Date.now() });
+    }
+  }
+}
+
+function meRenderMembers() {
+  const box = document.getElementById('me-members');
+  if (!box) return;
+  box.innerHTML = '';
+  Object.entries(ME.players).forEach(([id, p]) => {
+    const tag = el('span', { className: 'friend-item', style: 'font-size:9px;padding:4px 8px' });
+    const av = el('span', { className: 'mini-av' });
+    if (p.av) av.appendChild(el('img', { src: p.av })); else av.innerText = p.isBot ? '🤖' : '🌙';
+    tag.appendChild(av);
+    tag.appendChild(document.createTextNode((p.n || id) + (id === ME.owner ? ' 👑' : '') + (p.isBot ? ' 🤖' : '')));
+    box.appendChild(tag);
+  });
+  document.getElementById('me-member-cnt').innerText = '(' + Object.keys(ME.players).length + '/' + PARTY_MAX + ')';
+}
+
+function meSeatX(i, n) {
+  if (n <= 1) return '50%';
+  const frac = n === 5 ? [0.5, 0.2, 0.8, 0.12, 0.88] : [0.3, 0.7, 0.15, 0.85, 0.5];
+  return (frac[i % frac.length] * 100) + '%';
+}
+function meSeatY(i, n) {
+  if (n <= 1) return '82%';
+  const frac = n === 5 ? [0.82, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
+  return (frac[i % frac.length] * 100) + '%';
+}
+
+function meStatusText(stt, pid) {
+  if (!stt) return 'ЖДЁТ...';
+  if (stt.status === 'thinking') return 'ДУМАЕТ...';
+  if (stt.status === 'ready') return 'ГОТОВ! ✓';
+  if (stt.status === 'revealed') return '✦ ' + (stt.lvl || '?');
+  if (stt.status === 'leader') return '👑 ' + (stt.pts || 0);
+  return stt.pts ? '✦ ' + stt.pts : 'ЖДЁТ...';
+}
+
+function meRenderSeats() {
+  const table = document.getElementById('me-table');
+  if (!table) return;
+  table.innerHTML = '';
+  let order = ME.order.length ? ME.order.slice() : [myId];
+  const myIdx = order.indexOf(myId);
+  if (myIdx > 0) { order.splice(myIdx, 1); order.push(myId); }
+  const center = el('div', { className: 'me-center' });
+  const timer = el('div', { className: 'me-timer', id: 'me-timer' }, '⏱ --');
+  const env = el('div', { className: 'me-envelope idle' });
+  env.appendChild(el('div', { className: 'me-env-flap' }));
+  env.appendChild(el('div', { className: 'me-env-body' }));
+  env.appendChild(el('div', { className: 'me-env-q' }, '...?'));
+  center.appendChild(timer);
+  center.appendChild(env);
+  center.appendChild(el('div', { id: 'me-center-note', className: 'me-center-note' }, ''));
+  table.appendChild(center);
+
+  const stMap = ME.state && ME.state.seats ? ME.state.seats : {};
+  order.forEach((pid, idx) => {
+    const p = ME.players[pid] || { n: pid, isBot: pid.startsWith('bot_') };
+    const stt = stMap[pid] || { status: 'waiting' };
+    const seat = el('div', { className: 'me-seat', style: 'left:' + meSeatX(idx, order.length) + ';top:' + meSeatY(idx, order.length) });
+    const ring = el('div', { className: 'me-ring' });
+    ring.style.setProperty('--sc', meMeColor(idx));
+    const av = el('div', { className: 'me-av' });
+    if (p.av) av.appendChild(el('img', { src: p.av })); else av.innerText = p.isBot ? '🤖' : '🌙';
+    ring.appendChild(av);
+    seat.appendChild(ring);
+    if (pid === ME.owner) seat.appendChild(el('div', { className: 'me-crown' }, '👑'));
+    seat.appendChild(el('div', { className: 'me-name' }, (p.n || pid) + (pid === myId ? ' [ТЫ]' : '')));
+    seat.appendChild(el('div', { className: 'me-id' }, '#' + (p.id || pid)));
+    const badge = el('div', { className: 'me-badge ' + (stt.status || 'waiting') }, meStatusText(stt, pid));
+    seat.appendChild(badge);
+    table.appendChild(seat);
+  });
+}
+
+function meUpdateHud() {
+  if (!ME.state) return;
+  const round = (ME.state.round || 0) + '/' + ME.totalRounds;
+  const roundEl = document.getElementById('me-round');
+  if (roundEl) roundEl.innerText = round;
+  const roundHud = document.getElementById('me-round-hud');
+  if (roundHud) roundHud.innerText = 'КРУГ: ' + round;
+  const spicyBadge = document.getElementById('me-spicy-badge');
+  if (spicyBadge) spicyBadge.style.display = ME.state.spicy ? 'inline-block' : 'none';
+  const spicyIcon = document.getElementById('me-spicy-icon');
+  if (spicyIcon) spicyIcon.innerText = ME.state.spicy ? ' 🌶️' : '';
+  const ownerName = document.getElementById('me-owner-name');
+  if (ownerName) {
+    const owner = ME.players[ME.owner];
+    ownerName.innerText = owner ? (owner.n || ME.owner) : '—';
+  }
+  const startBtn = document.getElementById('me-start-btn');
+  if (startBtn) startBtn.style.display = meOwner() && ME.state.phase === 'lobby' ? 'inline-block' : 'none';
+}
+
+function meRoomTick(st) {
+  const note = document.getElementById('me-center-note');
+  if (st.phase === 'lobby') {
+    meSetTimer(null);
+    const env = document.querySelector('.me-envelope');
+    if (env) env.className = 'me-envelope idle';
+    if (note) note.innerText = 'Ждём игроков...';
+  } else if (st.phase === 'question') {
+    meSetTimer(st.deadline);
+    const env = document.querySelector('.me-envelope');
+    const q = st.question;
+    if (env && q) {
+      env.className = 'me-envelope open';
+      const qEl = env.querySelector('.me-env-q');
+      if (qEl) qEl.innerText = q.q;
+    }
+    if (note) note.innerText = 'Раунд ' + st.round;
+  } else if (st.phase === 'answer') {
+    meSetTimer(st.deadline);
+    const env = document.querySelector('.me-envelope');
+    if (env) env.className = 'me-envelope sealed';
+    if (note) note.innerText = 'Пишите ответы! ⏱';
+  } else if (st.phase === 'reveal') {
+    meSetTimer(null);
+    meRunReveal(st);
+  } else if (st.phase === 'final') {
+    meSetTimer(null);
+    meShowFinal(st);
+  }
+}
+
+function meSetTimer(deadline) {
+  clearInterval(ME.timer);
+  ME.timer = null;
+  const el2 = document.getElementById('me-timer');
+  if (!el2) return;
+  if (!deadline) { el2.innerText = '⏱ --'; return; }
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    el2.innerText = '⏱ ' + String(left).padStart(2, '0');
+    if (left <= 0) clearInterval(ME.timer);
+  };
+  tick();
+  ME.timer = setInterval(tick, 500);
+}
+
+function meRunReveal(st) {
+  const note = document.getElementById('me-center-note');
+  let order = ME.order.slice();
+  const myIdx = order.indexOf(myId);
+  if (myIdx > 0) { order.splice(myIdx, 1); order.push(myId); }
+  let i = 0;
+  const step = () => {
+    if (i >= order.length) {
+      if (note) note.innerText = 'Следующий раунд скоро...';
+      return;
+    }
+    const pid = order[i];
+    const p = ME.players[pid];
+    const res = st.results && st.results[pid];
+    const env = document.createElement('div');
+    env.className = 'me-mini-env ' + ((res && res.lvl) ? 'lv' + res.lvl : 'lv1');
+    env.innerHTML = '<div class="me-mini-flap"></div><div class="me-mini-body">' + (p ? p.n : pid) + '<br><b>' + (res ? res.answer : '—') + '</b><br>' + (res ? ME_LEVELS[res.lvl - 1].name + ' +' + ME_LEVELS[res.lvl - 1].pts : 'нет ответа') + '</div>';
+    document.getElementById('me-reveals').appendChild(env);
+    i++;
+    setTimeout(step, 900);
+  };
+  document.getElementById('me-reveals').innerHTML = '';
+  step();
+}
+
+function meShowFinal(st) {
+  const seats = st.seats || {};
+  const table = document.getElementById('me-final-table');
+  const podium = document.getElementById('me-podium');
+  if (!table || !podium) return;
+  const sorted = Object.entries(seats).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0));
+  podium.innerHTML = '';
+  table.innerHTML = '';
+  sorted.forEach(([pid, r], idx) => {
+    const p = ME.players[pid] || { n: pid };
+    const row = el('tr', {}, '<td>' + (idx + 1) + '</td><td>' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</td><td>' + (r.pts || 0) + '</td>');
+    table.appendChild(row);
+  });
+  const top3 = sorted.slice(0, 3);
+  const orderPodium = [top3[1], top3[0], top3[2]].filter(Boolean);
+  orderPodium.forEach((entry, pos) => {
+    const [pid, r] = entry;
+    const p = ME.players[pid] || { n: pid };
+    const place = pos === 1 ? 1 : pos === 0 ? 2 : 3;
+    const pod = el('div', { className: 'me-pod-place p' + place });
+    pod.appendChild(el('div', { className: 'me-pod-rank' }, place === 1 ? '👑' : '🏆'));
+    pod.appendChild(el('div', { className: 'me-pod-name' }, p.n || pid));
+    pod.appendChild(el('div', { className: 'me-pod-pts' }, (r.pts || 0) + ' pts'));
+    if (place === 1) pod.appendChild(el('div', { className: 'me-pod-title' }, 'ЧЕМПИОН • МАСТЕР КОНВЕРТОВ!'));
+    podium.appendChild(pod);
+  });
+  document.getElementById('me-final').style.display = 'block';
+  document.getElementById('me-room').style.display = 'none';
+}
+
+async function meSubmitAnswer(text) {
+  if (!ME.ref || !ME.state || ME.state.phase !== 'answer') return tp('* Сейчас нельзя отвечать!');
+  if (ME.state.answers && ME.state.answers[myId]) return tp('* Ты уже ответил!');
+  const q = ME_QUESTIONS.find(x => x.q === ME.state.question.q) || ME.state.question;
+  const res = await meRate(text, q);
+  ME.ref.child('answers/' + myId).set({ text, lvl: res.lvl, ts: Date.now() });
+  tp('* Ответ отправлен! Уровень: ' + ME_LEVELS[res.lvl - 1].name);
+  const inp = document.getElementById('me-answer-inp');
+  if (inp) inp.value = '';
+}
+
+function meSendChat() {
+  const inp = document.getElementById('me-chat-inp');
+  const t = inp.value.trim();
+  if (!t || !ME.ref) return;
+  inp.value = '';
+  ME.ref.child('chat').push({ n: st.l('nk') || 'Путник', t, ts: Date.now() });
+}
+
+function meAppendChatMsg(m) {
+  const box = document.getElementById('me-chat-msgs');
+  if (!box || !m) return;
+  const d = el('div', { className: 'me-chat-msg' });
+  const time = m.ts ? new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+  d.appendChild(el('span', { className: 'me-chat-time' }, '[' + time + '] '));
+  d.appendChild(el('b', { style: 'color:' + meMeColor(ME.order.indexOf(myId)) }, m.n + ': '));
+  d.appendChild(document.createTextNode(m.t));
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function meLoadChat() {
+  if (!ME.ref) return;
+  const snap = await ME.ref.child('chat').limitToLast(60).once('value');
+  const box = document.getElementById('me-chat-msgs');
+  if (!box) return;
+  box.innerHTML = '';
+  Object.values(snap.val() || {}).forEach(m => meAppendChatMsg(m));
+}
+
+function meShare() {
+  const st = ME.state;
+  if (!st || !st.seats) return;
+  const sorted = Object.entries(st.seats).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0));
+  const top = sorted.slice(0, 3).map(([pid, r], i) => (i + 1) + '. ' + ((ME.players[pid] || {}).n || pid) + ' — ' + (r.pts || 0) + ' pts').join('\n');
+  const text = '🌙 ЛУННЫЙ КОНВЕРТ 🌙\n' + top + '\n\nИграю в MOON!';
+  if (navigator.share) navigator.share({ title: 'Лунный конверт', text }).catch(() => {});
+  else { navigator.clipboard.writeText(text).then(() => tp('* Результат скопирован!')); }
+}
+
+function meLeave(silent) {
+  clearInterval(ME.timer);
+  ME.timer = null;
+  if (ME.ref) {
+    ME.ref.child('members/' + myId).remove();
+    ME.ref.child('members').off();
+    ME.ref.child('state').off();
+    ME.ref.child('chat').off('child_added');
+    ME.ref.child('answers/' + myId).remove();
+    ME.ref = null;
+  }
+  ME.state = null; ME.players = {}; ME.order = []; ME.bots = false; ME.owner = null;
+  document.getElementById('me-room').style.display = 'none';
+  document.getElementById('me-final').style.display = 'none';
+  document.getElementById('gp-room').style.display = 'none';
+  document.getElementById('gp-lobby').style.display = 'flex';
+  meSetChatVisible(false);
+  if (!silent) tp('* Ты вышел из комнаты.');
+}
+
+function meStartGame() {
+  if (!meOwner() || !ME.ref) return;
+  const cats = ME.cats.length ? ME.cats : ME_CAT_POOL.map(c => c.id);
+  const spicy = document.getElementById('me-spicy-chk') ? document.getElementById('me-spicy-chk').checked : false;
+  ME.ref.child('state').set({
+    phase: 'lobby', round: 0, totalRounds: ME.totalRounds,
+    cats, spicy, question: null, deadline: 0, results: {}, seats: {}, answers: {}
+  });
+  setTimeout(() => meNextRound(), 800);
+}
+
+function meNextRound() {
+  if (!meOwner() || !ME.ref || !ME.state) return;
+  const r = (ME.state.round || 0) + 1;
+  if (r > ME.totalRounds) {
+    ME.ref.child('state').update({ phase: 'final' });
+    return;
+  }
+  const q = mePickQuestion();
+  const prevSeats = ME.state.seats || {};
+  const newSeats = {};
+  Object.keys(ME.players).forEach(pid => {
+    newSeats[pid] = { status: 'waiting', pts: (prevSeats[pid] && prevSeats[pid].pts) || 0 };
+  });
+  ME.ref.child('state').update({
+    phase: 'question', round: r,
+    question: { q: q.q, kw: q.kw, c: q.c },
+    deadline: Date.now() + 20000,
+    answers: {}, results: {}, seats: newSeats, _botsAsked: false
+  });
+  setTimeout(() => {
+    if (ME.ref && ME.state && ME.state.phase === 'question') {
+      ME.ref.child('state').update({ phase: 'answer', deadline: Date.now() + 25000 });
+    }
+  }, 22000);
+}
+
+async function meReveal() {
+  if (!ME.ref || !ME.state) return;
+  const answers = ME.state.answers || {};
+  const q = ME.state.question;
+  const question = ME_QUESTIONS.find(x => x.q === q.q) || q;
+  const results = {};
+  const seats = {};
+  const prevPts = {};
+  Object.entries(ME.state.seats || {}).forEach(([pid, s]) => { prevPts[pid] = s.pts || 0; });
+  const ratePromises = Object.keys(ME.players).map(async (pid) => {
+    const ans = answers[pid];
+    const text = ans ? ans.text : '';
+    const res = await Promise.race([meRate(text, question), new Promise(r => setTimeout(() => r({ lvl: 5 }), 8000))]);
+    return [pid, text, res];
+  });
+  const rateResults = await Promise.all(ratePromises);
+  for (const [pid, text, res] of rateResults) {
+    results[pid] = { answer: text || '—', lvl: res.lvl, pts: ME_LEVELS[res.lvl - 1].pts, reason: res.reason };
+    seats[pid] = { status: 'revealed', lvl: res.lvl, pts: (prevPts[pid] || 0) + res.pts };
+  }
+  ME.ref.child('state').update({ phase: 'reveal', results, seats, revealAt: Date.now() });
+  setTimeout(() => {
+    if (ME.ref && ME.state && ME.state.phase === 'reveal') meNextRound();
+  }, 9000);
+}
+
+function mePlayAgain() {
+  if (!meOwner() || !ME.ref) return;
+  ME.ref.child('state').set({
+    phase: 'lobby', round: 0, totalRounds: ME.totalRounds,
+    cats: ME.cats, spicy: false, question: null, deadline: 0, results: {}, seats: {}, answers: {}
+  });
+  document.getElementById('me-final').style.display = 'none';
+  document.getElementById('me-room').style.display = 'block';
+}
+
+// Owner tick: advance phases when timers expire
+setInterval(() => {
+  if (!meOwner() || !ME.state) return;
+  const st = ME.state;
+  if (st.phase === 'question' && Date.now() > st.deadline + 2000) meNextRound();
+  else if (st.phase === 'answer' && Date.now() > st.deadline + 2000) meReveal();
+}, 1000);

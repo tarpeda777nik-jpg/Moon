@@ -1,11 +1,10 @@
 const PARTY_MAX = 5;
-let gpRef = null, gpCode = null, gpOwner = null;
+let gpCode = null;
 
-function gpCreate() {
-  if (gpRef) return tp('* Ты уже в пати!');
+function gpCreate(bots) {
+  if (ME.ref) return tp('* Ты уже в пати!');
   let code = Math.random().toString(36).substring(2, 6).toUpperCase();
-  db.ref('parties/' + code + '/owner').set(myId);
-  gpOpen(code);
+  gpOpen(code, null, { bots: !!bots, isNew: true });
 }
 
 function gpJoinByCode() {
@@ -14,54 +13,24 @@ function gpJoinByCode() {
   gpOpen(code);
 }
 
-async function gpOpen(code) {
-  if (gpRef) await gpLeave(true);
-  let snap = await db.ref('parties/' + code + '/members').once('value');
+async function gpOpen(code, cats, opts) {
+  if (ME.ref) await meLeave(true);
+  let snap = await db.ref('meRooms/' + code + '/members').once('value');
   let ms = snap.val() || {};
   if (!ms[myId] && Object.keys(ms).length >= PARTY_MAX) return tp('* Пати заполнено (максимум ' + PARTY_MAX + ')!');
 
   gpCode = code;
-  gpOwner = null;
   document.getElementById('gp-lobby').style.display = 'none';
   document.getElementById('gp-room').style.display = 'block';
-  document.getElementById('gp-room-id').innerText = '#' + code;
 
-  gpRef = db.ref('parties/' + code);
-  let me = gpRef.child('members/' + myId);
-  me.set({ id: myId, n: st.l('nk') || 'Путник' });
-  me.onDisconnect().remove();
-
-  gpRef.child('owner').on('value', s => {
-    gpOwner = s.val();
-    if (!gpOwner) { gpRef.child('owner').set(myId); gpOwner = myId; }
-  });
-
-  gpRef.child('members').on('value', s => {
-    let list = s.val() || {};
-    let box = document.getElementById('gp-members');
-    box.innerHTML = '';
-    box.appendChild(el('span', { style: 'font-size:8px;color:#9aa3bd' }, 'В ПАТИ (' + Object.keys(list).length + '/' + PARTY_MAX + '):'));
-    Object.entries(list).forEach(([id, m]) => {
-      let u = usersCache[id] || m;
-      let tag = el('span', { style: 'display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.07);padding:4px 8px;border-radius:8px;font-size:9px' });
-      let av = el('span', { className: 'mini-av' });
-      if (u.av) av.appendChild(el('img', { src: u.av })); else av.innerText = '🌙';
-      tag.appendChild(av);
-      tag.appendChild(document.createTextNode(u.n + (id === gpOwner ? ' 👑' : '')));
-      box.appendChild(tag);
-    });
-  });
+  if (typeof meRoomOpen === 'function') {
+    meRoomOpen(code, cats, opts);
+  }
 }
 
 async function gpLeave(silent) {
-  if (gpRef) {
-    gpRef.child('members/' + myId).remove();
-    gpRef.child('members').off();
-    gpRef.child('owner').off();
-    gpRef = null;
-  }
+  if (typeof meLeave === 'function') meLeave(true);
   gpCode = null;
-  gpOwner = null;
   document.getElementById('gp-invite-box').style.display = 'none';
   document.getElementById('gp-room').style.display = 'none';
   document.getElementById('gp-lobby').style.display = 'flex';
@@ -84,8 +53,8 @@ function gpToggleInvite() {
 }
 
 function gpInvite(fid) {
-  if (!gpRef) return;
-  db.ref('parties/' + gpCode + '/members').once('value').then(s => {
+  if (!gpCode) return;
+  db.ref('meRooms/' + gpCode + '/members').once('value').then(s => {
     let cnt = Object.keys(s.val() || {}).length;
     if (cnt >= PARTY_MAX) return tp('* Пати уже заполнено (максимум ' + PARTY_MAX + ')!');
     db.ref('notifs/' + fid + '/gp_' + myId).set({
