@@ -22,7 +22,8 @@ function meShuffle(a) {
 }
 
 function meBotPick(q) {
-  const pool = [q.rare[Math.floor(Math.random() * q.rare.length)], ...q.stop, q.kw, 'звезда', 'аномалия', 'космос', 'мой носок'];
+  const rare = q.rare && q.rare.length ? q.rare[Math.floor(Math.random() * q.rare.length)] : null;
+  const pool = [rare, ...(q.stop || []), q.kw].filter(Boolean);
   return meShuffle(pool)[Math.random() < 0.4 ? Math.floor(Math.random() * 3) : Math.floor(Math.random() * pool.length)];
 }
 
@@ -136,7 +137,7 @@ function meLocalBotStep(pid, r, kind) {
 
 function meFullQ(q) {
   const all = (ME_QUESTIONS || []).concat(ME_FALLBACK_QUESTIONS);
-  return all.find(x => x.q === q.q) || Object.assign({ stop: [], rare: ['звезда'] }, q);
+  return all.find(x => x.q === q.q) || Object.assign({ stop: [], rare: [] }, q);
 }
 
 function meLocalSet(patch) {
@@ -167,6 +168,7 @@ async function meLocalReveal(r) {
     seats[pid] = { status: 'revealed', lvl, pts: ((prevSeats[pid] && prevSeats[pid].pts) || 0) + info.points };
   });
   meLocalSet({ results, seats });
+  rated.forEach(([pid]) => { if (ME.players[pid]) ME.players[pid].score = seats[pid].pts; });
   ME_localTimers.push(setTimeout(() => {
     if (!ME.local || !ME.state || ME.state.round !== r) return;
     if (r >= ME.totalRounds) { meLocalSet({ phase: 'final' }); meShowFinal(ME.state); }
@@ -356,7 +358,7 @@ function meStatusText(stt, pid) {
   if (!stt) return 'ЖДЁТ...';
   if (stt.status === 'thinking') return 'ДУМАЕТ...';
   if (stt.status === 'ready') return 'ГОТОВ! ✓';
-  if (stt.status === 'revealed') return '✦ ' + (stt.lvl || '?');
+  if (stt.status === 'revealed') return '✦ ' + (stt.pts || 0) + ' pts';
   if (stt.status === 'leader') return '👑 ' + (stt.pts || 0);
   return stt.pts ? '✦ ' + stt.pts : 'ЖДЁТ...';
 }
@@ -504,39 +506,43 @@ function meRunReveal(st) {
 }
 
 function meShowFinal(st) {
-  const seats = st.seats || {};
-  const table = document.getElementById('me-final-table');
-  const podium = document.getElementById('me-podium');
-  if (!table || !podium) return;
-  const sorted = Object.entries(seats).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0));
-  podium.innerHTML = '';
-  table.innerHTML = '';
-  sorted.forEach(([pid, r], idx) => {
-    const p = ME.players[pid] || { n: pid };
-    const row = el('tr', {}, '<td>' + (idx + 1) + '</td><td>' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</td><td>' + (r.pts || 0) + '</td>');
-    table.appendChild(row);
-  });
-  const top3 = sorted.slice(0, 3);
-  const orderPodium = [top3[1], top3[0], top3[2]].filter(Boolean);
-  orderPodium.forEach((entry, pos) => {
-    const [pid, r] = entry;
-    const p = ME.players[pid] || { n: pid };
-    const place = pos === 1 ? 1 : pos === 0 ? 2 : 3;
-    const pod = el('div', { className: 'me-pod-place p' + place });
-    pod.appendChild(el('div', { className: 'me-pod-rank' }, place === 1 ? '👑' : '🏆'));
-    pod.appendChild(el('div', { className: 'me-pod-name' }, p.n || pid));
-    pod.appendChild(el('div', { className: 'me-pod-pts' }, (r.pts || 0) + ' pts'));
-    if (place === 1) pod.appendChild(el('div', { className: 'me-pod-title' }, 'ЧЕМПИОН • МАСТЕР КОНВЕРТОВ!'));
-    podium.appendChild(pod);
-  });
-  document.getElementById('me-final').style.display = 'block';
-  document.getElementById('me-room').style.display = 'none';
-  const best = document.getElementById('me-best');
-  if (best) {
-    best.innerHTML = '<b>ЛУЧШИЕ ОТВЕТЫ</b>';
-    Object.values(st.results || {}).sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 3).forEach(r => {
-      best.appendChild(el('div', {}, '«' + (r.answer || '—') + '» — ' + (r.name || '') + ' +' + (r.pts || 0)));
+  try {
+    const seats = (st && st.seats) || {};
+    const table = document.getElementById('me-final-table');
+    const podium = document.getElementById('me-podium');
+    if (!table || !podium) return;
+    const sorted = Object.entries(seats).sort((a, b) => (b[1].pts || 0) - (a[1].pts || 0));
+    podium.innerHTML = '';
+    table.innerHTML = '';
+    sorted.forEach(([pid, r], idx) => {
+      const p = ME.players[pid] || { n: pid };
+      table.appendChild(el('tr', {}, '<td>' + (idx + 1) + '</td><td>' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</td><td>' + (r.pts || 0) + '</td>'));
     });
+    const top3 = sorted.slice(0, 3);
+    const places = [{ entry: top3[1], place: 2 }, { entry: top3[0], place: 1 }, { entry: top3[2], place: 3 }];
+    places.forEach(({ entry, place }) => {
+      if (!entry) return;
+      const [pid, r] = entry;
+      const p = ME.players[pid] || { n: pid };
+      const pod = el('div', { className: 'me-pod-place p' + place });
+      pod.appendChild(el('div', { className: 'me-pod-rank' }, place === 1 ? '👑' : place === 2 ? '🥈' : '🥉'));
+      pod.appendChild(el('div', { className: 'me-pod-name' }, p.n || pid));
+      pod.appendChild(el('div', { className: 'me-pod-pts' }, (r.pts || 0) + ' pts'));
+      if (place === 1) pod.appendChild(el('div', { className: 'me-pod-title' }, 'ЧЕМПИОН • МАСТЕР КОНВЕРТОВ!'));
+      podium.appendChild(pod);
+    });
+    const best = document.getElementById('me-best');
+    if (best) {
+      best.innerHTML = '<b>ЛУЧШИЕ ОТВЕТЫ</b>';
+      Object.values((st && st.results) || {}).sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 3).forEach(r => {
+        best.appendChild(el('div', {}, '«' + (r.answer || '—') + '» — ' + (r.name || '') + ' +' + (r.pts || 0)));
+      });
+    }
+    document.getElementById('me-room').style.display = 'none';
+    document.getElementById('me-final').style.display = 'block';
+  } catch (err) {
+    console.error(err);
+    alert('Ошибка финала: ' + err.message);
   }
 }
 
