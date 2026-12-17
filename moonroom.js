@@ -24,7 +24,8 @@ function meShuffle(a) {
 function meBotPick(q) {
   const rare = q.rare && q.rare.length ? q.rare[Math.floor(Math.random() * q.rare.length)] : null;
   const pool = [rare, ...(q.stop || []), q.kw].filter(Boolean);
-  return meShuffle(pool)[Math.random() < 0.4 ? Math.floor(Math.random() * 3) : Math.floor(Math.random() * pool.length)];
+  if (!pool.length) return '—';
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 const ME_FALLBACK_QUESTIONS = [
@@ -124,6 +125,7 @@ function meLocalBotStep(pid, r, kind) {
   if (kind === 'answer') {
     const answers = Object.assign({}, ME.state.answers, { [pid]: { text: meBotPick(meFullQ(ME.state.question)), ts: Date.now() } });
     meLocalSet({ answers });
+    meCheckAllAnswered();
     return;
   }
   if (kind === 'ready') {
@@ -133,6 +135,16 @@ function meLocalBotStep(pid, r, kind) {
     return;
   }
   meLocalChat(bot.n, ME_BOT_CHAT[Math.floor(Math.random() * ME_BOT_CHAT.length)]);
+}
+
+function meCheckAllAnswered() {
+  if (!ME.local || !ME.state || ME.state.phase !== 'answer') return;
+  const answers = ME.state.answers || {};
+  const allIn = ME.order.every(pid => answers[pid]);
+  if (!allIn || ME.state._earlyReveal) return;
+  ME.state = Object.assign({}, ME.state, { _earlyReveal: true });
+  const r = ME.state.round;
+  ME_localTimers.push(setTimeout(() => meLocalReveal(r), 800));
 }
 
 function meFullQ(q) {
@@ -516,7 +528,7 @@ function meShowFinal(st) {
     table.innerHTML = '';
     sorted.forEach(([pid, r], idx) => {
       const p = ME.players[pid] || { n: pid };
-      table.appendChild(el('tr', {}, '<td>' + (idx + 1) + '</td><td>' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</td><td>' + (r.pts || 0) + '</td>'));
+      table.appendChild(el('tr', { className: pid === myId ? 'me-row-me' : '' }, '<td>' + (idx + 1) + '</td><td>' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</td><td>' + (r.pts || 0) + '</td>'));
     });
     const top3 = sorted.slice(0, 3);
     const places = [{ entry: top3[1], place: 2 }, { entry: top3[0], place: 1 }, { entry: top3[2], place: 3 }];
@@ -526,6 +538,9 @@ function meShowFinal(st) {
       const p = ME.players[pid] || { n: pid };
       const pod = el('div', { className: 'me-pod-place p' + place });
       pod.appendChild(el('div', { className: 'me-pod-rank' }, place === 1 ? '👑' : place === 2 ? '🥈' : '🥉'));
+      const av = el('div', { className: 'me-pod-av' });
+      if (p.av) av.appendChild(el('img', { src: p.av })); else av.innerText = p.isBot ? '🤖' : '🌙';
+      pod.appendChild(av);
       pod.appendChild(el('div', { className: 'me-pod-name' }, p.n || pid));
       pod.appendChild(el('div', { className: 'me-pod-pts' }, (r.pts || 0) + ' pts'));
       if (place === 1) pod.appendChild(el('div', { className: 'me-pod-title' }, 'ЧЕМПИОН • МАСТЕР КОНВЕРТОВ!'));
@@ -540,6 +555,8 @@ function meShowFinal(st) {
     }
     document.getElementById('me-room').style.display = 'none';
     document.getElementById('me-final').style.display = 'block';
+    const settings = document.getElementById('me-settings');
+    if (settings) settings.style.display = 'none';
   } catch (err) {
     console.error(err);
     alert('Ошибка финала: ' + err.message);
@@ -556,7 +573,7 @@ async function meSubmitAnswer(text) {
   tp('* Ответ отправлен!');
   const inp = document.getElementById('me-answer-inp');
   if (inp) inp.value = '';
-  if (ME.local) return;
+  if (ME.local) { meCheckAllAnswered(); return; }
   const q = meFullQ(ME.state.question);
   meRate(text, q).then(res => { ans.lvl = res.lvl; if (ME.ref) ME.ref.child('answers/' + myId + '/lvl').set(res.lvl).catch(() => {}); });
 }
@@ -727,6 +744,10 @@ function mePlayAgain() {
   if (ME.local) {
     document.getElementById('me-final').style.display = 'none';
     document.getElementById('me-room').style.display = 'block';
+    const settings = document.getElementById('me-settings');
+    if (settings) settings.style.display = 'block';
+    ME.state = Object.assign({}, ME.state, { seats: {}, results: {}, answers: {}, round: 0 });
+    Object.keys(ME.players).forEach(pid => { ME.players[pid].score = 0; });
     return meStartRound();
   }
   if (!meOwner() || !ME.ref) return;

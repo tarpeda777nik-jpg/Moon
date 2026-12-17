@@ -1080,25 +1080,28 @@ body[data-theme="night"] .ut-bar {
 .me-chat-input input { flex: 1; margin: 0; font-size: 9px; padding: 8px 10px; }
 .me-chat-input .btn { padding: 8px 12px; font-size: 9px; margin: 0; }
 
-.me-final { text-align: center; padding: 10px 0; }
+.me-final { text-align: center; padding: 18px; border-radius: 18px; background: rgba(15, 18, 30, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: #fff; }
 .me-final-title { font-size: 11px; color: #ffd166; margin-bottom: 18px; text-shadow: 0 0 12px rgba(255,209,102,0.4); }
 .me-podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .me-pod-place {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 14px 18px; border-radius: 18px;
-  background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.15);
+  background: rgba(20, 24, 40, 0.9); border: 1.5px solid rgba(255,255,255,0.2);
 }
 .me-pod-place.p1 { border-color: #ffd166; box-shadow: 0 0 24px rgba(255,209,102,0.3); transform: scale(1.1); }
 .me-pod-place.p2 { border-color: #c0c0c0; }
 .me-pod-place.p3 { border-color: #cd7f32; }
+.me-pod-av { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.08); font-size: 24px; }
+.me-pod-av img { width: 100%; height: 100%; object-fit: cover; }
 .me-pod-rank { font-size: 22px; }
 .me-pod-name { font-size: 10px; color: #fff; font-weight: 700; }
 .me-pod-pts { font-size: 9px; color: #ffd166; }
 .me-pod-title { font-size: 8px; color: #ff6b6b; margin-top: 4px; }
-.me-final-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+.me-final-table { width: 100%; border-collapse: collapse; font-size: 9px; background: rgba(15, 18, 30, 0.85); }
 .me-final-table th, .me-final-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
 .me-final-table th { color: var(--ac); }
-.me-final-table td { color: #dfe6ff; }
+.me-final-table td { color: #f0f4ff; }
+.me-final-table tr.me-row-me td { background: rgba(255,209,102,0.18); color: #ffd166; font-weight: 700; }
 
 @media (max-width: 760px) {
   .me-wrap { grid-template-columns: 1fr; }
