@@ -3,7 +3,7 @@ const ME = {
   players: {}, order: [], me: myId,
   state: null, cats: [], totalRounds: 5,
   timer: null, ticking: false, isHost: false, local: false, note: '',
-  revealIdx: 0
+  revealIdx: 0, usedQ: []
 };
 let ME_localTimers = [];
 const ME_ROUND_MS = 20000;
@@ -21,9 +21,9 @@ function meShuffle(a) {
   return a;
 }
 
-function meBotPick(q) {
-  const rare = q.rare && q.rare.length ? q.rare[Math.floor(Math.random() * q.rare.length)] : null;
-  const pool = [rare, ...(q.stop || []), q.kw].filter(Boolean);
+function meBotPick(q, taken) {
+  const used = (taken || []).map(meNorm);
+  const pool = [...(q.rare || []), ...(q.stop || []), q.kw].filter(w => w && !used.includes(meNorm(w)));
   if (!pool.length) return '—';
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -40,7 +40,11 @@ function mePickQuestion() {
   let pool = all.filter(q => ME.cats.includes(q.c) || (q.c === 'spicy' && ME.state && ME.state.spicy));
   if (!pool.length) pool = all.filter(q => ME.cats.includes(q.c));
   if (!pool.length) pool = all;
-  return meShuffle(pool.slice())[0] || ME_FALLBACK_QUESTIONS[0];
+  let fresh = pool.filter(q => !ME.usedQ.includes(q.q));
+  if (!fresh.length) { ME.usedQ = []; fresh = pool; }
+  const pick = meShuffle(fresh.slice())[0] || ME_FALLBACK_QUESTIONS[0];
+  ME.usedQ.push(pick.q);
+  return pick;
 }
 
 function meOwner() { return ME.isHost || ME.owner === myId; }
@@ -123,7 +127,8 @@ function meLocalBotStep(pid, r, kind) {
   const bot = ME.players[pid];
   if (!bot) return;
   if (kind === 'answer') {
-    const answers = Object.assign({}, ME.state.answers, { [pid]: { text: meBotPick(meFullQ(ME.state.question)), ts: Date.now() } });
+    const taken = Object.values(ME.state.answers || {}).map(x => x.text);
+    const answers = Object.assign({}, ME.state.answers, { [pid]: { text: meBotPick(meFullQ(ME.state.question), taken), ts: Date.now() } });
     meLocalSet({ answers });
     meCheckAllAnswered();
     return;
@@ -168,7 +173,7 @@ async function meLocalReveal(r) {
   const rated = await Promise.all(ME.order.slice().map(pid => {
     const isBot = !!(ME.players[pid] && ME.players[pid].isBot);
     const text = answers[pid] ? answers[pid].text : (isBot ? meBotPick(q) : '');
-    const timeout = new Promise(res => setTimeout(() => res({ lvl: 5, reason: 'timeout' }), 1500));
+    const timeout = new Promise(res => setTimeout(() => res({ lvl: 4, reason: 'timeout' }), 1500));
     return Promise.race([meRate(text, q), timeout]).then(res => [pid, text, res]);
   }));
   if (!ME.local || !ME.state || ME.state.round !== r) return;
@@ -435,12 +440,17 @@ function meUpdateHud() {
     const owner = ME.players[ME.owner];
     ownerName.innerText = owner ? (owner.n || ME.owner) : '—';
   }
-  const startBtn = document.getElementById('me-start-btn');
-  if (startBtn) startBtn.style.display = 'inline-block';
-  const botsBtn = document.getElementById('me-bots-btn');
-  if (botsBtn) botsBtn.style.display = 'inline-block';
-  const bigBtn = document.getElementById('me-big-start');
-  if (bigBtn) bigBtn.style.display = 'inline-block';
+  const busy = ME.state.phase === 'question' || ME.state.phase === 'answer' || ME.state.phase === 'reveal';
+  meSetStartLocked(busy);
+}
+
+function meSetStartLocked(locked) {
+  ['me-start-btn', 'me-bots-btn', 'me-big-start'].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.style.display = 'inline-block';
+    b.disabled = !!locked;
+  });
 }
 
 function meRoomTick(st) {
@@ -634,10 +644,12 @@ function meLeave(silent) {
   document.getElementById('gp-room').style.display = 'none';
   document.getElementById('gp-lobby').style.display = 'flex';
   meSetChatVisible(false);
+  meSetStartLocked(false);
   if (!silent) tp('* Ты вышел из комнаты.');
 }
 
 function meStartRound() {
+  if (ME.state && ['question', 'answer', 'reveal'].includes(ME.state.phase)) return;
   try {
     if (!ME.local) {
       meDetach();

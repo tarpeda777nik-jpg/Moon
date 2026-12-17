@@ -13,17 +13,28 @@ const ME_LEVELS = [
 
 const ME_WIKI_API = 'https://ru.wikipedia.org/w/api.php';
 const ME_CACHE = {};
+const ME_CONS = 'бвгджзйклмнпрстфхцчшщ';
 
 function meNorm(s) {
   return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9\s-]/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function meIsGibberish(s) {
-  const t = meNorm(s).replace(/\s/g, '');
-  if (t.length < 2) return true;
-  if (!/[аеиоуыэюяaeiouy]/i.test(t)) return true;
-  if (/(.)\1{3,}/.test(t)) return true;
-  return false;
+function meTokens(s) {
+  return meNorm(s).split(' ').filter(Boolean);
+}
+
+function meIsJunkToken(t) {
+  if (t.length > 15) return true;
+  if (!/[аеиоуыэюяёaeiouy]/.test(t)) return true;
+  if (/(.)\1{2,}/.test(t)) return true;
+  const runs = t.match(new RegExp('[' + ME_CONS + ']{4,}', 'g')) || [];
+  return runs.some(r => !/взгл|встр|сверх/.test(r));
+}
+
+function meIsJunk(s) {
+  const toks = meTokens(s);
+  if (!toks.length) return true;
+  return toks.some(meIsJunkToken);
 }
 
 async function meWikiHits(query) {
@@ -44,34 +55,38 @@ async function meWikiHits(query) {
   }
 }
 
-function meRareFallback(answer, q) {
-  const a = meNorm(answer);
-  if (q.stop.some(w => meNorm(w) === a)) return 1;
-  if (q.rare.some(w => meNorm(w) === a)) return 9;
-  return 5;
-}
-
 async function meRate(answer, q) {
-  const a = meNorm(answer);
-  if (!a || a.length < 2 || meIsGibberish(a)) return { lvl: 1, reason: 'spam' };
-  const ban = q.stop.some(w => meNorm(w) === a);
-  if (ban) return { lvl: 1, reason: 'stop' };
+  const raw = String(answer || '');
+  if (meIsJunk(raw)) return { lvl: 1, reason: 'spam' };
+  const toks = meTokens(raw);
+  const a = toks.join(' ');
+  const stop = (q.stop || []).map(meNorm);
+  if (stop.includes(a)) return { lvl: 1, reason: 'stop' };
+  if (toks.length === 1 && a.length < 4) return { lvl: 2, reason: 'short' };
 
-  const wordHits = await meWikiHits(a);
-  if (wordHits === null) return { lvl: meRareFallback(a, q), reason: 'offline' };
-  if (wordHits === 0) return { lvl: 8, reason: 'nowiki' };
+  const [phraseHits, ...wordHits] = await Promise.all([meWikiHits(a), ...toks.map(t => meWikiHits(t))]);
+  if (phraseHits === null || wordHits.some(h => h === null)) return { lvl: 4, reason: 'offline' };
+  if (toks.some((t, i) => wordHits[i] === 0 && t.length > 4)) return { lvl: 1, reason: 'nowiki' };
 
-  const pairHits = await meWikiHits(a + ' ' + q.kw);
-  if (pairHits === null) return { lvl: meRareFallback(a, q), reason: 'offline' };
+  if (toks.length === 1) {
+    const pairHits = await meWikiHits(a + ' ' + q.kw);
+    if (pairHits === null) return { lvl: 4, reason: 'offline' };
+    const lvl = pairHits > 5000 ? 3 : pairHits >= 500 ? 4 : 5;
+    return { lvl, reason: 'wiki', phraseHits, pairHits };
+  }
 
+  const minWord = Math.min(...wordHits);
   let lvl;
-  if (pairHits > 5000) lvl = wordHits > 5000 ? 2 : 3;
-  else if (pairHits >= 50) lvl = pairHits >= 500 ? 4 : pairHits >= 150 ? 5 : 6;
-  else if (pairHits > 0) lvl = wordHits >= 5000 ? 7 : 8;
-  else lvl = wordHits >= 5000 ? 8 : wordHits >= 500 ? 9 : 10;
-
-  if (q.rare.some(w => meNorm(w) === a)) lvl = Math.max(lvl, 8);
-  return { lvl: Math.min(10, Math.max(1, lvl)), reason: 'wiki', wordHits, pairHits };
+  if (phraseHits > 5000) lvl = 2;
+  else if (phraseHits >= 500) lvl = 3;
+  else if (phraseHits >= 50) lvl = 4;
+  else if (phraseHits > 0) lvl = 5;
+  else if (toks.length >= 3 && a.length >= 15 && a.length <= 45) {
+    lvl = minWord >= 5000 ? 10 : 9;
+  } else {
+    lvl = 6 + (minWord >= 5000 ? 2 : minWord >= 500 ? 1 : 0);
+  }
+  return { lvl: Math.min(10, Math.max(1, lvl)), reason: 'wiki', phraseHits, minWord };
 }
 
 const ME_LV_COLOR = ['#a8b2d1', '#8fd3ff', '#7ee787', '#50fa7b', '#ffd166', '#ffb86c', '#ff8b7b', '#ff6b6b', '#c792ea', '#ff79c6'];
