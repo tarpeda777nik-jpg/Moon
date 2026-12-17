@@ -26,11 +26,19 @@ function meBotPick(q) {
   return meShuffle(pool)[Math.random() < 0.4 ? Math.floor(Math.random() * 3) : Math.floor(Math.random() * pool.length)];
 }
 
+const ME_FALLBACK_QUESTIONS = [
+  { c: 'food', q: 'Какой ингредиент кладут в пиццу?', kw: 'пицца', stop: ['сыр', 'томаты', 'колбаса'], rare: ['ананас', 'хрустальная люстра', 'живой голубь'] },
+  { c: 'wear', q: 'Что надеть на свадьбу, чтобы все запомнили?', kw: 'свадьба', stop: ['костюм', 'платье', 'туфли'], rare: ['шлем пожарного', 'аквалангистский костюм', 'тапочки с ушками'] },
+  { c: 'absurd', q: 'Чем питается инопланетянин на Земле?', kw: 'инопланетянин', stop: ['пицца', 'еда', 'картошка'], rare: ['гравитационные носки', 'туман', 'мармелад из лунного света'] },
+  { c: 'life', q: 'Что сказать, если опоздал на собственную вечеринку?', kw: 'опоздание', stop: ['извините', 'пробки', 'простите'], rare: ['я тут гость', 'вечеринка начнётся без меня', 'у меня был квест'] }
+];
+
 function mePickQuestion() {
-  let pool = ME_QUESTIONS.filter(q => ME.cats.includes(q.c) || (q.c === 'spicy' && ME.state && ME.state.spicy));
-  if (!pool.length) pool = ME_QUESTIONS.filter(q => ME.cats.includes(q.c));
-  if (!pool.length) pool = ME_QUESTIONS;
-  return meShuffle(pool.slice())[0];
+  const all = (ME_QUESTIONS && ME_QUESTIONS.length) ? ME_QUESTIONS : ME_FALLBACK_QUESTIONS;
+  let pool = all.filter(q => ME.cats.includes(q.c) || (q.c === 'spicy' && ME.state && ME.state.spicy));
+  if (!pool.length) pool = all.filter(q => ME.cats.includes(q.c));
+  if (!pool.length) pool = all;
+  return meShuffle(pool.slice())[0] || ME_FALLBACK_QUESTIONS[0];
 }
 
 function meOwner() { return ME.isHost || ME.owner === myId; }
@@ -316,7 +324,7 @@ function meSeatX(i, n) {
 }
 function meSeatY(i, n) {
   if (n <= 1) return '82%';
-  const frac = n === 5 ? [0.82, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
+  const frac = n === 5 ? [0.84, 0.18, 0.18, 0.5, 0.5] : [0.15, 0.15, 0.5, 0.5, 0.82];
   return (frac[i % frac.length] * 100) + '%';
 }
 
@@ -499,14 +507,17 @@ function meShowFinal(st) {
 }
 
 async function meSubmitAnswer(text) {
-  if (!ME.ref || !ME.state || ME.state.phase !== 'answer') return tp('* Сейчас нельзя отвечать!');
+  if (!ME.state || (ME.state.phase !== 'answer' && ME.state.phase !== 'question')) return tp('* Сейчас нельзя отвечать!');
   if (ME.state.answers && ME.state.answers[myId]) return tp('* Ты уже ответил!');
+  if (!text || !text.trim()) return tp('* Напиши ответ!');
   const q = ME_QUESTIONS.find(x => x.q === ME.state.question.q) || ME.state.question;
-  const res = await meRate(text, q);
-  ME.ref.child('answers/' + myId).set({ text, lvl: res.lvl, ts: Date.now() });
-  tp('* Ответ отправлен! Уровень: ' + ME_LEVELS[res.lvl - 1].name);
+  const ans = { text: text.trim(), lvl: 0, ts: Date.now() };
+  ME.state = Object.assign({}, ME.state, { answers: Object.assign({}, ME.state.answers, { [myId]: ans }) });
+  if (ME.ref) ME.ref.child('answers/' + myId).set(ans).catch(() => {});
+  tp('* Ответ отправлен!');
   const inp = document.getElementById('me-answer-inp');
   if (inp) inp.value = '';
+  meRate(text, q).then(res => { ans.lvl = res.lvl; if (ME.ref) ME.ref.child('answers/' + myId + '/lvl').set(res.lvl).catch(() => {}); });
 }
 
 function meSendChat() {
@@ -574,18 +585,21 @@ function meStartGame(withBots) {
   if (withBots) { ME.bots = true; meBotFill(); }
   const cats = ME.cats.length ? ME.cats : ME_CAT_POOL.map(c => c.id);
   const spicy = document.getElementById('me-spicy-chk') ? document.getElementById('me-spicy-chk').checked : false;
+  ME.state = { phase: 'lobby', round: 0, totalRounds: ME.totalRounds, cats, spicy, seats: {}, answers: {} };
+  meRoomTick(ME.state); meUpdateHud();
   ME.ref.child('state').set({
     phase: 'lobby', round: 0, totalRounds: ME.totalRounds,
     cats, spicy, question: null, deadline: 0, results: {}, seats: {}, answers: {}
-  });
-  setTimeout(() => meNextRound(), withBots ? 1500 : 800);
+  }).catch(() => {});
+  meNextRound();
 }
 
 function meNextRound() {
   if (!meOwner() || !ME.ref || !ME.state) return;
   const r = (ME.state.round || 0) + 1;
   if (r > ME.totalRounds) {
-    ME.ref.child('state').update({ phase: 'final' });
+    ME.state = Object.assign({}, ME.state, { phase: 'final' });
+    ME.ref.child('state').update({ phase: 'final' }).catch(() => {});
     return;
   }
   const q = mePickQuestion();
@@ -594,17 +608,23 @@ function meNextRound() {
   Object.keys(ME.players).forEach(pid => {
     newSeats[pid] = { status: 'waiting', pts: (prevSeats[pid] && prevSeats[pid].pts) || 0 };
   });
-  ME.ref.child('state').update({
+  const patch = {
     phase: 'question', round: r,
     question: { q: q.q, kw: q.kw, c: q.c },
     deadline: Date.now() + 20000,
     answers: {}, results: {}, seats: newSeats, _botsAsked: false
-  });
+  };
+  ME.state = Object.assign({}, ME.state, patch);
+  meRoomTick(ME.state); meRenderSeats(); meUpdateHud();
+  ME.ref.child('state').update(patch).catch(() => {});
   setTimeout(() => {
-    if (ME.ref && ME.state && ME.state.phase === 'question') {
-      ME.ref.child('state').update({ phase: 'answer', deadline: Date.now() + 25000 });
+    if (ME.state && ME.state.phase === 'question') {
+      const ans = { phase: 'answer', deadline: Date.now() + 25000 };
+      ME.state = Object.assign({}, ME.state, ans);
+      meRoomTick(ME.state);
+      ME.ref && ME.ref.child('state').update(ans).catch(() => {});
     }
-  }, 22000);
+  }, 20000);
 }
 
 async function meReveal() {
