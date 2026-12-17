@@ -97,6 +97,12 @@
         <div style="margin-top:10px;padding:10px;background:rgba(255,255,255,0.04);border-radius:10px">
           <div style="font-size:9px;color:var(--ac);margin-bottom:6px">ТЕМЫ ВОПРОСОВ:</div>
           <div id="me-cat-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <div style="font-size:9px;color:var(--ac);margin:10px 0 6px">РАУНДОВ:</div>
+          <div id="me-rounds-chips" style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn" onclick="meSetRounds(3)">3</button>
+            <button class="btn b-grn" onclick="meSetRounds(5)">5</button>
+            <button class="btn" onclick="meSetRounds(7)">7</button>
+          </div>
           <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:9px;color:#ff6b6b;cursor:pointer">
             <input type="checkbox" id="me-spicy-chk" style="width:auto;margin:0"> БЕЗ ЦЕНЗУРЫ 🌶️ (18+)
           </label>

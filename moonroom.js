@@ -102,7 +102,7 @@ function meLocalStart() {
 
 function meLocalNextRound() {
   const r = (ME.state.round || 0) + 1;
-  if (r > ME.totalRounds) { meLocalSet({ phase: 'final' }); return; }
+  if ((ME.state.round || 0) >= ME.totalRounds) { meLocalSet({ phase: 'final' }); meShowFinal(ME.state); return; }
   const q = mePickQuestion();
   const seats = {};
   ME.order.forEach(pid => { seats[pid] = { status: 'waiting', pts: (ME.state.seats && ME.state.seats[pid] ? ME.state.seats[pid].pts : 0) || 0 }; });
@@ -169,7 +169,7 @@ async function meLocalReveal(r) {
   meLocalSet({ results, seats });
   ME_localTimers.push(setTimeout(() => {
     if (!ME.local || !ME.state || ME.state.round !== r) return;
-    if (r >= ME.totalRounds) meLocalSet({ phase: 'final' });
+    if (r >= ME.totalRounds) { meLocalSet({ phase: 'final' }); meShowFinal(ME.state); }
     else meLocalNextRound();
   }, 7000));
 }
@@ -708,7 +708,21 @@ async function meReveal() {
   }, 9000);
 }
 
+function meSetRounds(n) {
+  ME.totalRounds = n;
+  document.querySelectorAll('#me-rounds-chips button').forEach(b => {
+    b.classList.toggle('b-grn', b.innerText.trim() === String(n));
+  });
+  const rd = document.getElementById('me-round');
+  if (rd) rd.innerText = '0/' + n;
+}
+
 function mePlayAgain() {
+  if (ME.local) {
+    document.getElementById('me-final').style.display = 'none';
+    document.getElementById('me-room').style.display = 'block';
+    return meStartRound();
+  }
   if (!meOwner() || !ME.ref) return;
   ME.ref.child('state').set({
     phase: 'lobby', round: 0, totalRounds: ME.totalRounds,

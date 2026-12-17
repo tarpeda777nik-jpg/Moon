@@ -44,18 +44,6 @@ async function meWikiHits(query) {
   }
 }
 
-function meLevelFromScore(s) {
-  if (s >= 1000) return 10;
-  if (s >= 300) return 9;
-  if (s >= 150) return 8;
-  if (s >= 60) return 7;
-  if (s >= 25) return 6;
-  if (s >= 10) return 5;
-  if (s >= 5) return 4;
-  if (s >= 2) return 3;
-  return 2;
-}
-
 function meRareFallback(answer, q) {
   const a = meNorm(answer);
   if (q.stop.some(w => meNorm(w) === a)) return 1;
@@ -66,30 +54,24 @@ function meRareFallback(answer, q) {
 async function meRate(answer, q) {
   const a = meNorm(answer);
   if (!a || a.length < 2 || meIsGibberish(a)) return { lvl: 1, reason: 'spam' };
-  if (q.stop.some(w => meNorm(w) === a || a.includes(meNorm(w)) && meNorm(w).length > 3 && a.length < 16)) {
-    return { lvl: 1, reason: 'stop' };
-  }
+  const ban = q.stop.some(w => meNorm(w) === a);
+  if (ban) return { lvl: 1, reason: 'stop' };
 
   const wordHits = await meWikiHits(a);
-  if (wordHits === 0) return { lvl: 1, reason: 'nowiki' };
   if (wordHits === null) return { lvl: meRareFallback(a, q), reason: 'offline' };
+  if (wordHits === 0) return { lvl: 8, reason: 'nowiki' };
 
   const pairHits = await meWikiHits(a + ' ' + q.kw);
   if (pairHits === null) return { lvl: meRareFallback(a, q), reason: 'offline' };
 
-  const ratio = pairHits / Math.max(wordHits, 1);
-  let score = 0;
-  if (pairHits >= 5000) score = 60;
-  else if (pairHits >= 1000) score = 30;
-  else if (pairHits >= 200) score = 12;
-  else score = 3;
-  if (ratio < 0.01) score += 25;
-  if (ratio < 0.001) score += 60;
+  let lvl;
+  if (pairHits > 5000) lvl = wordHits > 5000 ? 2 : 3;
+  else if (pairHits >= 50) lvl = pairHits >= 500 ? 4 : pairHits >= 150 ? 5 : 6;
+  else if (pairHits > 0) lvl = wordHits >= 5000 ? 7 : 8;
+  else lvl = wordHits >= 5000 ? 8 : wordHits >= 500 ? 9 : 10;
 
-  let lvl = meLevelFromScore(score);
-  if (pairHits === 0) lvl = Math.max(lvl, 7);
   if (q.rare.some(w => meNorm(w) === a)) lvl = Math.max(lvl, 8);
-  return { lvl: Math.min(10, Math.max(2, lvl)), reason: 'wiki', wordHits, pairHits };
+  return { lvl: Math.min(10, Math.max(1, lvl)), reason: 'wiki', wordHits, pairHits };
 }
 
 const ME_LV_COLOR = ['#a8b2d1', '#8fd3ff', '#7ee787', '#50fa7b', '#ffd166', '#ffb86c', '#ff8b7b', '#ff6b6b', '#c792ea', '#ff79c6'];

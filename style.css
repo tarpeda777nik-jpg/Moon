@@ -973,10 +973,14 @@ body[data-theme="night"] .ut-bar {
   box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
 .me-env-q {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-  font-size: 8px; color: #5a3826; text-align: center; padding: 4px;
-  max-width: 100px; line-height: 1.4;
+  position: absolute; top: 46%; left: 50%; transform: translate(-50%,-50%);
+  z-index: 4; width: 260px; max-width: 80vw; padding: 10px 12px;
+  font-size: 16px; font-weight: 700; color: #1a1a2e; text-align: center; line-height: 1.3;
+  background: rgba(255,250,235,0.97); border-radius: 10px;
+  border: 2px solid #a8824e; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  white-space: normal; word-break: break-word; overflow: visible;
 }
+.me-envelope.idle .me-env-q { display: none; }
 .me-center-note { font-size: 9px; color: #9aa3bd; text-align: center; }
 .me-big-start { font-size: 12px; padding: 14px 22px; margin: 0; box-shadow: 0 0 22px rgba(94,247,136,0.5); }
 
@@ -1027,7 +1031,7 @@ body[data-theme="night"] .ut-bar {
 }
 .me-mini-body b { color: #ffd166; }
 .me-rcard {
-  width: 120px; padding: 8px 6px; border-radius: 12px; text-align: center;
+  width: 105px; padding: 8px 6px; border-radius: 12px; text-align: center;
   background: rgba(0,0,0,0.78); border: 2px solid var(--lc);
   box-shadow: 0 0 14px var(--lc);
   font-size: 9px; color: #fff; animation: mePop 0.4s ease;
