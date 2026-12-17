@@ -64,6 +64,7 @@ function meDetach() {
     ME.ref.child('members').off();
     ME.ref.child('state').off();
     ME.ref.child('chat').off('child_added');
+    ME.ref.child('answers').off();
     ME.ref.child('owner').off();
     ME.ref = null;
   }
@@ -218,7 +219,7 @@ function meRoomOpen(code, cats, opts) {
 
   if (ME.local) { meSetChatVisible(true); meRenderCatChips(); return meLocalBegin(); }
   ME.ref = db.ref('meRooms/' + code);
-  ME.ref.child('members/' + myId).set({ id: myId, n: st.l('nk') || 'Путник', av: st.l('av') || '', isBot: false });
+  ME.ref.child('members/' + myId).set({ id: myId, n: st.l('nk') || 'Путник', av: st.l('av') || '', isBot: false }).catch(meFirebaseError);
   ME.ref.child('members/' + myId).onDisconnect().remove();
 
   ME.ref.child('owner').on('value', s => {
@@ -239,8 +240,9 @@ function meRoomOpen(code, cats, opts) {
 
   ME.ref.child('state').on('value', s => {
     const prev = ME.state;
-    ME.state = s.val();
-    if (!ME.state) return;
+    const remote = s.val();
+    if (!remote) return;
+    ME.state = Object.assign({}, remote, { answers: (prev && prev.answers) || {} });
     if (!prev || ME.state.phase !== prev.phase || ME.state.round !== prev.round) {
       meRoomTick(ME.state);
     }
@@ -248,6 +250,14 @@ function meRoomOpen(code, cats, opts) {
       meRenderSeats();
     }
     meUpdateHud();
+  });
+
+  ME.ref.child('answers').on('value', s => {
+    if (!ME.state) return;
+    const all = s.val() || {};
+    const round = ME.state.round;
+    ME.state = Object.assign({}, ME.state, { answers: all[round] || {} });
+    if (ME.state.phase === 'answer' && meAllAnswered()) meReveal();
   });
 
   meLoadChat();
@@ -487,7 +497,7 @@ function meRoomTick(st) {
     }
     if (note) note.innerText = 'Раунд ' + st.round;
   } else if (st.phase === 'answer') {
-    meSetTimer(st.deadline);
+    meSetTimer(st.roundEndTime || st.deadline);
     const env = document.querySelector('.me-envelope');
     const q = st.question;
     const qPlate = document.querySelector('.me-env-q');
@@ -595,26 +605,38 @@ function meShowFinal(st) {
 }
 
 async function meSubmitAnswer(text) {
-  if (!ME.state || (ME.state.phase !== 'answer' && ME.state.phase !== 'question')) return tp('* Сейчас нельзя отвечать!');
+  if (!ME.state || ME.state.phase !== 'answer') return tp('* Сейчас нельзя отвечать!');
   if (ME.state.answers && ME.state.answers[myId]) return tp('* Ты уже ответил!');
   if (!text || !text.trim()) return tp('* Напиши ответ!');
-  const ans = { text: text.trim(), lvl: 0, ts: Date.now() };
-  ME.state = Object.assign({}, ME.state, { answers: Object.assign({}, ME.state.answers, { [myId]: ans }) });
-  if (ME.ref) ME.ref.child('answers/' + myId).set(ans).catch(() => {});
+  const round = ME.state.round;
+  const q = meFullQ(ME.state.question);
+  const clean = text.trim();
+  const rated = await Promise.race([meRate(clean, q), new Promise(r => setTimeout(() => r({ lvl: 5, reason: 'timeout' }), 1500))]);
+  const info = meLevelInfo(rated.lvl);
+  const ans = { text: clean, lvl: rated.lvl, pts: info.points, ts: Date.now() };
+  ME.state = Object.assign({}, ME.state, {
+    answers: Object.assign({}, ME.state.answers, { [myId]: ans }),
+    seats: Object.assign({}, ME.state.seats, { [myId]: Object.assign({}, (ME.state.seats || {})[myId], { status: 'ready' }) })
+  });
+  if (ME.local) {
+    meCheckAllAnswered();
+  } else if (ME.ref) {
+    ME.ref.child('answers/' + round + '/' + myId).set(ans).catch(meFirebaseError);
+    ME.ref.child('state/seats/' + myId + '/status').set('ready').catch(meFirebaseError);
+  }
+  meRenderSeats();
   tp('* Ответ отправлен!');
   const inp = document.getElementById('me-answer-inp');
   if (inp) inp.value = '';
-  if (ME.local) { meCheckAllAnswered(); return; }
-  const q = meFullQ(ME.state.question);
-  meRate(text, q).then(res => { ans.lvl = res.lvl; if (ME.ref) ME.ref.child('answers/' + myId + '/lvl').set(res.lvl).catch(() => {}); });
 }
+
 
 function meSendChat() {
   const inp = document.getElementById('me-chat-inp');
   const t = inp.value.trim();
   if (!t || !ME.ref) return;
   inp.value = '';
-  ME.ref.child('chat').push({ n: st.l('nk') || 'Путник', t, ts: Date.now() });
+  ME.ref.child('chat').push({ n: st.l('nk') || 'Путник', t, ts: Date.now() }).catch(meFirebaseError);
 }
 
 function meAppendChatMsg(m) {
@@ -693,16 +715,26 @@ function meStartRound() {
 function meStartGame(withBots) {
   if (ME.local) return meLocalStart();
   if (!meOwner() || !ME.ref) return;
-  if (withBots) { ME.bots = true; meBotFill(); }
+  const fill = withBots || (document.getElementById('me-fill-bots-chk') && document.getElementById('me-fill-bots-chk').checked);
+  ME.bots = !!fill;
+  meBotFill();
   const cats = ME.cats.length ? ME.cats : ME_CAT_POOL.map(c => c.id);
   const spicy = document.getElementById('me-spicy-chk') ? document.getElementById('me-spicy-chk').checked : false;
   ME.state = { phase: 'lobby', round: 0, totalRounds: ME.totalRounds, cats, spicy, seats: {}, answers: {} };
   meRoomTick(ME.state); meUpdateHud();
   ME.ref.child('state').set({
     phase: 'lobby', round: 0, totalRounds: ME.totalRounds,
-    cats, spicy, question: null, deadline: 0, results: {}, seats: {}, answers: {}
-  }).catch(() => {});
+    cats, spicy, question: null, roundEndTime: 0, results: {}, seats: {}
+  }).catch(meFirebaseError);
   meNextRound();
+}
+
+function meFirebaseError(err) {
+  const msg = String((err && (err.code || err.message)) || err);
+  if (/PERMISSION_DENIED|permission_denied/i.test(msg)) {
+    if (typeof gpWarn === 'function') gpWarn('Нет доступа к базе Firebase — проверь Rules в консоли Firebase');
+    else alert('Нет доступа к базе Firebase — проверь Rules в консоли Firebase');
+  }
 }
 
 function meNextRound() {
@@ -710,59 +742,68 @@ function meNextRound() {
   const r = (ME.state.round || 0) + 1;
   if (r > ME.totalRounds) {
     ME.state = Object.assign({}, ME.state, { phase: 'final' });
-    ME.ref.child('state').update({ phase: 'final' }).catch(() => {});
+    ME.ref.child('state').update({ phase: 'final' }).catch(meFirebaseError);
     return;
   }
   const q = mePickQuestion();
   const prevSeats = ME.state.seats || {};
   const newSeats = {};
   Object.keys(ME.players).forEach(pid => {
-    newSeats[pid] = { status: 'waiting', pts: (prevSeats[pid] && prevSeats[pid].pts) || 0 };
+    newSeats[pid] = { status: 'thinking', pts: (prevSeats[pid] && prevSeats[pid].pts) || 0 };
   });
   const patch = {
-    phase: 'question', round: r,
+    phase: 'answer', round: r,
     question: { q: q.q, kw: q.kw, c: q.c },
-    deadline: Date.now() + 20000,
-    answers: {}, results: {}, seats: newSeats, _botsAsked: false
+    roundEndTime: Date.now() + ME_ROUND_MS,
+    results: {}, seats: newSeats
   };
   ME.state = Object.assign({}, ME.state, patch);
   meRoomTick(ME.state); meRenderSeats(); meUpdateHud();
-  ME.ref.child('state').update(patch).catch(() => {});
-  setTimeout(() => {
-    if (ME.state && ME.state.phase === 'question') {
-      const ans = { phase: 'answer', deadline: Date.now() + 25000 };
-      ME.state = Object.assign({}, ME.state, ans);
-      meRoomTick(ME.state);
-      ME.ref && ME.ref.child('state').update(ans).catch(() => {});
-    }
-  }, 20000);
+  ME.ref.child('state').update(patch).catch(meFirebaseError);
+  ME.ref.child('answers/' + r).remove().catch(meFirebaseError);
+}
+
+function meAllAnswered() {
+  const st = ME.state;
+  if (!st || !st.answers) return false;
+  const live = Object.keys(ME.players);
+  if (!live.length) return false;
+  return live.every(pid => st.answers[pid]);
 }
 
 async function meReveal() {
-  if (!ME.ref || !ME.state) return;
+  if (!meOwner() || !ME.ref || !ME.state || ME.state.phase !== 'answer') return;
+  ME.state = Object.assign({}, ME.state, { phase: 'reveal' });
+  ME.ref.child('state').update({ phase: 'reveal' }).catch(meFirebaseError);
   const answers = ME.state.answers || {};
   const q = ME.state.question;
-  const question = ME_QUESTIONS.find(x => x.q === q.q) || q;
+  const question = meFullQ(q);
   const results = {};
   const seats = {};
   const prevPts = {};
   Object.entries(ME.state.seats || {}).forEach(([pid, s]) => { prevPts[pid] = s.pts || 0; });
-  const ratePromises = Object.keys(ME.players).map(async (pid) => {
+  const rateResults = await Promise.all(Object.keys(ME.players).map(async (pid) => {
     const ans = answers[pid];
     const text = ans ? ans.text : '';
-    const res = await Promise.race([meRate(text, question), new Promise(r => setTimeout(() => r({ lvl: 5 }), 8000))]);
+    const res = ans && ans.lvl ? { lvl: ans.lvl, reason: 'client' } : await Promise.race([meRate(text, question), new Promise(r => setTimeout(() => r({ lvl: 5, reason: 'timeout' }), 8000))]);
     return [pid, text, res];
-  });
-  const rateResults = await Promise.all(ratePromises);
+  }));
   for (const [pid, text, res] of rateResults) {
-    results[pid] = { answer: text || '—', lvl: res.lvl, pts: ME_LEVELS[res.lvl - 1].pts, reason: res.reason };
-    seats[pid] = { status: 'revealed', lvl: res.lvl, pts: (prevPts[pid] || 0) + res.pts };
+    const info = meLevelInfo(res.lvl);
+    results[pid] = { answer: text || '—', lvl: res.lvl, pts: info.points, name: info.name, color: info.color, reason: res.reason };
+    seats[pid] = { status: 'revealed', lvl: res.lvl, pts: (prevPts[pid] || 0) + info.points };
   }
-  ME.ref.child('state').update({ phase: 'reveal', results, seats, revealAt: Date.now() });
+  ME.ref.child('state').update({ phase: 'reveal', results, seats, revealAt: Date.now() }).catch(meFirebaseError);
+  ME.state = Object.assign({}, ME.state, { phase: 'reveal', results, seats });
   setTimeout(() => {
-    if (ME.ref && ME.state && ME.state.phase === 'reveal') meNextRound();
-  }, 9000);
+    if (!ME.ref || !ME.state || ME.state.phase !== 'reveal') return;
+    if (ME.state.round >= ME.totalRounds) {
+      ME.state = Object.assign({}, ME.state, { phase: 'final' });
+      ME.ref.child('state').update({ phase: 'final' }).catch(meFirebaseError);
+    } else meNextRound();
+  }, 7000);
 }
+
 
 function meSetRounds(n) {
   ME.totalRounds = n;
@@ -792,10 +833,9 @@ function mePlayAgain() {
   document.getElementById('me-room').style.display = 'block';
 }
 
-// Owner tick: advance phases when timers expire
+// Owner tick: advance phases when timers expire or everyone has answered
 setInterval(() => {
   if (!meOwner() || !ME.state) return;
   const st = ME.state;
-  if (st.phase === 'question' && Date.now() > st.deadline + 2000) meNextRound();
-  else if (st.phase === 'answer' && Date.now() > st.deadline + 2000) meReveal();
+  if (st.phase === 'answer' && (Date.now() > st.roundEndTime + 500 || meAllAnswered())) meReveal();
 }, 1000);

@@ -4,12 +4,70 @@ let gpCode = null;
 function gpCreate(bots) {
   if (ME.ref || ME.local) return tp('* Ты уже в пати!');
   let code = Math.random().toString(36).substring(2, 6).toUpperCase();
-  gpOpen(code, null, { bots: !!bots, isNew: true, local: !!bots });
+  if (bots) return gpOpen(code, null, { bots: true, isNew: true, local: true });
+  gpOpen(code, null, { bots: false, isNew: true });
 }
 
 function gpJoinByCode() {
   let code = document.getElementById('gp-code-inp').value.replace('#', '').trim().toUpperCase();
   if (!code) return tp('* Введи код пати!');
+  gpOpen(code);
+}
+
+function gpInviteUrl(code) {
+  return location.origin + location.pathname + '?room=' + encodeURIComponent(code);
+}
+
+function gpCopyInvite() {
+  if (!gpCode) return tp('* Сначала создай или войди в пати!');
+  const url = gpInviteUrl(gpCode);
+  const done = () => tp('* Ссылка-приглашение скопирована!');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, () => { gpFallbackCopy(url); done(); });
+  } else {
+    gpFallbackCopy(url);
+    done();
+  }
+}
+
+function gpFallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+}
+
+function gpFirebaseError(err) {
+  const msg = String((err && (err.code || err.message)) || err);
+  if (/PERMISSION_DENIED|permission_denied/i.test(msg)) {
+    gpWarn('Нет доступа к базе Firebase — проверь Rules в консоли Firebase');
+    return true;
+  }
+  return false;
+}
+
+function gpWarn(text) {
+  let box = document.getElementById('fb-warn');
+  if (!box) {
+    box = el('div', { id: 'fb-warn', style: 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;max-width:90vw;padding:14px 18px;border-radius:14px;background:rgba(40,10,10,0.95);border:2px solid #ff5555;color:#ffb3b3;font-size:10px;box-shadow:0 8px 30px rgba(0,0,0,0.5);cursor:pointer' });
+    box.onclick = () => box.remove();
+    document.body.appendChild(box);
+  }
+  box.innerText = '⚠ ' + text;
+  clearTimeout(window.gpWarnTimer);
+  window.gpWarnTimer = setTimeout(() => { if (box) box.remove(); }, 6000);
+}
+
+function gpAutoJoinFromUrl() {
+  const room = new URLSearchParams(location.search).get('room');
+  if (!room) return;
+  const code = room.replace('#', '').trim().toUpperCase();
+  if (!code) return;
+  history.replaceState(null, '', location.pathname);
+  tab('game', '* Подключаемся к пати ' + code + '...');
   gpOpen(code);
 }
 
@@ -22,8 +80,14 @@ async function gpOpen(code, cats, opts) {
     document.getElementById('gp-room').style.display = 'block';
     return meRoomOpen(code, cats, opts);
   }
-  let snap = await db.ref('meRooms/' + code + '/members').once('value');
-  let ms = snap.val() || {};
+  let ms = {};
+  try {
+    let snap = await db.ref('meRooms/' + code + '/members').once('value');
+    ms = snap.val() || {};
+  } catch (err) {
+    if (!gpFirebaseError(err)) tp('* Не удалось подключиться к пати.');
+    return;
+  }
   if (!ms[myId] && Object.keys(ms).length >= PARTY_MAX) return tp('* Пати заполнено (максимум ' + PARTY_MAX + ')!');
 
   gpCode = code;
@@ -68,10 +132,10 @@ function gpInvite(fid) {
       type: 'party',
       nick: st.l('nk') || 'Путник',
       room: gpCode
-    });
+    }).catch(err => gpFirebaseError(err));
     let u = usersCache[fid] || { n: '#' + fid };
     tp('* Приглашение в пати отправлено: ' + u.n);
-  });
+  }).catch(err => { if (!gpFirebaseError(err)) tp('* Не удалось отправить приглашение.'); });
 }
 
 function gpAccept(k, code) {

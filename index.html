@@ -115,10 +115,14 @@
                     <div id="me-title" class="me-title">ИГРА: ЛУННЫЙ КОНВЕРТ ✉️</div>
                     <div class="me-sub">КОМНАТА: <b id="me-code"></b> • РАУНД <b id="me-round">0/5</b> <span id="me-spicy-badge" class="me-spicy" style="display:none">🌶️ БЕЗ ЦЕНЗУРЫ</span></div>
                   </div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    <button id="me-start-btn" class="btn b-grn" onclick="meStartRound()">▶ НАЧАТЬ РАУНД</button>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <button id="me-start-btn" class="btn b-grn" onclick="meStartGame(false)">▶ НАЧАТЬ С ДРУЗЬЯМИ</button>
+                    <label style="display:flex;gap:4px;align-items:center;font-size:8px;color:#9aa3bd;cursor:pointer">
+                      <input type="checkbox" id="me-fill-bots-chk" style="width:auto;margin:0"> Добить пустые места ботами
+                    </label>
                     <button id="me-bots-btn" class="btn b-org" onclick="meStartRound()">🤖 ТЕСТ С БОТАМИ</button>
-                    <button class="btn b-grn" onclick="gpToggleInvite()">+ ПОЗВАТЬ ДРУГА</button>
+                    <button class="btn b-grn" onclick="gpCopyInvite()">+ ПОЗВАТЬ ДРУГА</button>
+                    <button class="btn" onclick="gpToggleInvite()">👥 ИЗ ДРУЗЕЙ</button>
                     <button class="btn b-red" onclick="meLeave()">✕ ВЫЙТИ</button>
                   </div>
                 </div>
@@ -217,8 +221,8 @@
    <script src="party.js?v=22"></script>
    <script src="questions.js?v=1"></script>
    <script src="rarity.js?v=1"></script>
-   <script src="party5.js?v=2"></script>
-   <script src="moonroom.js?v=2"></script>
+   <script src="party5.js?v=3"></script>
+   <script src="moonroom.js?v=3"></script>
   <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

@@ -46,6 +46,7 @@ async function initNet() {
   db.ref('online').on('value', s => { onlineMap = s.val() || {}; renderFriends(); });
   db.ref('friends/' + myId).on('value', s => { friends = s.val() || {}; renderFriends(); });
   db.ref('notifs/' + myId).on('value', s => renderNotifs(s.val() || {}));
+  if (typeof gpAutoJoinFromUrl === 'function') gpAutoJoinFromUrl();
 }
 
 function saveProfileNet() {
