@@ -978,6 +978,7 @@ body[data-theme="night"] .ut-bar {
   max-width: 100px; line-height: 1.4;
 }
 .me-center-note { font-size: 9px; color: #9aa3bd; text-align: center; }
+.me-big-start { font-size: 12px; padding: 14px 22px; margin: 0; box-shadow: 0 0 22px rgba(94,247,136,0.5); }
 
 .me-seat {
   position: absolute; transform: translate(-50%, -50%);

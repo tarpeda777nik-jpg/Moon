@@ -2,9 +2,9 @@ const PARTY_MAX = 5;
 let gpCode = null;
 
 function gpCreate(bots) {
-  if (ME.ref) return tp('* Ты уже в пати!');
+  if (ME.ref || ME.local) return tp('* Ты уже в пати!');
   let code = Math.random().toString(36).substring(2, 6).toUpperCase();
-  gpOpen(code, null, { bots: !!bots, isNew: true });
+  gpOpen(code, null, { bots: !!bots, isNew: true, local: !!bots });
 }
 
 function gpJoinByCode() {
@@ -14,7 +14,14 @@ function gpJoinByCode() {
 }
 
 async function gpOpen(code, cats, opts) {
-  if (ME.ref) await meLeave(true);
+  if (ME.ref || ME.local) await meLeave(true);
+  meDetach();
+  if (opts && opts.local) {
+    gpCode = code;
+    document.getElementById('gp-lobby').style.display = 'none';
+    document.getElementById('gp-room').style.display = 'block';
+    return meRoomOpen(code, cats, opts);
+  }
   let snap = await db.ref('meRooms/' + code + '/members').once('value');
   let ms = snap.val() || {};
   if (!ms[myId] && Object.keys(ms).length >= PARTY_MAX) return tp('* Пати заполнено (максимум ' + PARTY_MAX + ')!');
