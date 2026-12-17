@@ -309,6 +309,7 @@ function meBotFill() {
 
 let ME_botLastAct = 0;
 let ME_botFillBusy = false;
+let ME_animRound = 0;
 function meBotAct() {
   if (!ME.ref || !ME.state) return;
   const st = ME.state;
@@ -384,12 +385,18 @@ function meRenderSeats() {
   const table = document.getElementById('me-table');
   if (!table) return;
   table.innerHTML = '';
+  const phase = ME.state ? ME.state.phase : '';
+  const round = (ME.state && ME.state.round) || 0;
+  const openNow = phase === 'question' || phase === 'answer';
+  if (phase === 'lobby') ME_animRound = 0;
+  const settled = !(openNow && ME_animRound !== round);
+  if (openNow && !settled) ME_animRound = round;
   let order = ME.order.length ? ME.order.slice() : [myId];
   const myIdx = order.indexOf(myId);
   if (myIdx > 0) { order.splice(myIdx, 1); order.push(myId); }
   const center = el('div', { className: 'me-center' });
   const timer = el('div', { className: 'me-timer', id: 'me-timer' }, '⏱ --');
-  const env = el('div', { className: 'me-envelope idle' });
+  const env = el('div', { className: 'me-envelope ' + (openNow ? 'open' : 'idle') + (settled ? ' settled' : '') });
   env.appendChild(el('div', { className: 'me-env-flap' }));
   env.appendChild(el('div', { className: 'me-env-body' }));
   center.appendChild(timer);
@@ -401,20 +408,27 @@ function meRenderSeats() {
   }
   center.appendChild(el('div', { id: 'me-center-note', className: 'me-center-note' }, ''));
   table.appendChild(center);
-  table.appendChild(el('div', { className: 'me-env-q' }, '...?'));
+  const qText = openNow && ME.state.question ? ME.state.question.q : '...?';
+  table.appendChild(el('div', { className: 'me-env-q' + (openNow ? '' : ' hidden') + (settled ? ' settled' : '') }, qText));
 
   const stMap = ME.state && ME.state.seats ? ME.state.seats : {};
+  let leaderId = null;
+  Object.entries(stMap).forEach(([pid, s]) => {
+    if (s && s.pts > 0 && (!leaderId || s.pts > stMap[leaderId].pts)) leaderId = pid;
+  });
   order.forEach((pid, idx) => {
     const p = ME.players[pid] || { n: pid, isBot: pid.startsWith('bot_') };
     const stt = stMap[pid] || { status: 'waiting' };
     const seat = el('div', { className: 'me-seat', style: 'left:' + meSeatX(idx, order.length) + ';top:' + meSeatY(idx, order.length) });
-    const ring = el('div', { className: 'me-ring' });
+    const ring = el('div', { className: 'me-ring' + (stt.status === 'thinking' ? ' thinking' : stt.status === 'ready' ? ' ready' : '') });
     ring.style.setProperty('--sc', meMeColor(idx));
     const av = el('div', { className: 'me-av' });
     if (p.av) av.appendChild(el('img', { src: p.av })); else av.innerText = p.isBot ? '🤖' : '🌙';
     ring.appendChild(av);
+    const gain = phase === 'reveal' && ME.state.results && ME.state.results[pid];
+    if (gain && gain.pts) ring.appendChild(el('div', { className: 'me-gain' }, '+' + gain.pts));
     seat.appendChild(ring);
-    if (pid === ME.owner) seat.appendChild(el('div', { className: 'me-crown' }, '👑'));
+    if (pid === leaderId) seat.appendChild(el('div', { className: 'me-crown' }, '👑'));
     seat.appendChild(el('div', { className: 'me-name' }, (p.n || pid) + (pid === myId ? ' [ТЫ]' : '')));
     seat.appendChild(el('div', { className: 'me-id' }, '#' + (p.id || pid)));
     const badge = el('div', { className: 'me-badge ' + (stt.status || 'waiting') }, meStatusText(stt, pid));
@@ -468,7 +482,7 @@ function meRoomTick(st) {
     const q = st.question;
     const qPlate = document.querySelector('.me-env-q');
     if (env && q) {
-      env.className = 'me-envelope open';
+      env.classList.remove('idle'); env.classList.add('open');
       if (qPlate) { qPlate.innerText = q.q; qPlate.classList.remove('hidden'); }
     }
     if (note) note.innerText = 'Раунд ' + st.round;
@@ -478,7 +492,7 @@ function meRoomTick(st) {
     const q = st.question;
     const qPlate = document.querySelector('.me-env-q');
     if (env && q) {
-      env.className = 'me-envelope open';
+      env.classList.remove('idle'); env.classList.add('open');
       if (qPlate) { qPlate.innerText = q.q; qPlate.classList.remove('hidden'); }
     }
     if (note) note.innerText = 'Пишите ответы! ⏱';
@@ -497,11 +511,13 @@ function meSetTimer(deadline) {
   clearInterval(ME.timer);
   ME.timer = null;
   const el2 = document.getElementById('me-timer');
-  if (!el2) return;
-  if (!deadline) { el2.innerText = '⏱ --'; return; }
+  if (!deadline) { if (el2) { el2.innerText = '⏱ --'; el2.classList.remove('hot'); } return; }
   const tick = () => {
+    const node = document.getElementById('me-timer');
+    if (!node) return;
     const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    el2.innerText = '⏱ ' + String(left).padStart(2, '0');
+    node.innerText = '⏱ ' + String(left).padStart(2, '0');
+    node.classList.toggle('hot', left > 0 && left <= 5);
     if (left <= 0) clearInterval(ME.timer);
   };
   tick();
@@ -520,8 +536,9 @@ function meRunReveal(st) {
     const res = st.results && st.results[pid] || { answer: '—', lvl: 1, pts: 0, name: '—' };
     const info = meLevelInfo(res.lvl);
     const card = document.createElement('div');
-    card.className = 'me-rcard';
+    card.className = 'me-rcard' + (res.lvl >= 7 ? ' gold' : '');
     card.style.setProperty('--lc', info.color);
+    card.style.animationDelay = (box.children.length * 0.15) + 's';
     card.innerHTML = '<div class="me-rcard-name">' + (p.n || pid) + (pid === myId ? ' [ТЫ]' : '') + '</div>' +
       '<div class="me-rcard-ans">' + (res.answer || '—') + '</div>' +
       '<div class="me-rcard-lvl">' + info.name + '</div>' +
