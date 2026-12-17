@@ -484,6 +484,8 @@ function meRoomTick(st) {
     if (note) note.innerText = 'Пишите ответы! ⏱';
   } else if (st.phase === 'reveal') {
     meSetTimer(null);
+    const qPlate = document.querySelector('.me-env-q');
+    if (qPlate) qPlate.classList.add('hidden');
     if (st.results && Object.keys(st.results).length) meRunReveal(st);
   } else if (st.phase === 'final') {
     meSetTimer(null);
