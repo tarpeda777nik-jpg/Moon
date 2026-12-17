@@ -352,9 +352,9 @@ function meRenderSeats() {
   env.appendChild(el('div', { className: 'me-env-q' }, '...?'));
   center.appendChild(timer);
   center.appendChild(env);
-  if (ME.state && ME.state.phase === 'lobby' && meOwner()) {
-    const big = el('button', { id: 'me-big-start', className: 'btn b-grn me-big-start' }, '▶ НАЧАТЬ ИГРУ');
-    big.onclick = () => meStartGame(false);
+  if (ME.state && ME.state.phase === 'lobby') {
+    const big = el('button', { id: 'me-big-start', className: 'btn b-grn me-big-start' }, '▶ НАЧАТЬ РАУНД');
+    big.onclick = () => meStartRound();
     center.appendChild(big);
   }
   center.appendChild(el('div', { id: 'me-center-note', className: 'me-center-note' }, ''));
@@ -397,12 +397,11 @@ function meUpdateHud() {
     ownerName.innerText = owner ? (owner.n || ME.owner) : '—';
   }
   const startBtn = document.getElementById('me-start-btn');
-  const showStart = ME.state.phase === 'lobby' && meOwner();
-  if (startBtn) startBtn.style.display = showStart ? 'inline-block' : 'none';
+  if (startBtn) startBtn.style.display = 'inline-block';
   const botsBtn = document.getElementById('me-bots-btn');
-  if (botsBtn) botsBtn.style.display = showStart ? 'inline-block' : 'none';
+  if (botsBtn) botsBtn.style.display = 'inline-block';
   const bigBtn = document.getElementById('me-big-start');
-  if (bigBtn) bigBtn.style.display = showStart ? 'inline-block' : 'none';
+  if (bigBtn) bigBtn.style.display = 'inline-block';
 }
 
 function meRoomTick(st) {
@@ -577,6 +576,21 @@ function meLeave(silent) {
   document.getElementById('gp-lobby').style.display = 'flex';
   meSetChatVisible(false);
   if (!silent) tp('* Ты вышел из комнаты.');
+}
+
+function meStartRound() {
+  if (!ME.local) {
+    ME.local = true;
+    ME.isHost = true;
+    meDetach();
+    ME.local = true;
+    ME.owner = myId;
+    ME.bots = true;
+    ME.state = { phase: 'lobby', round: 0, totalRounds: ME.totalRounds, spicy: false, seats: {}, answers: {} };
+    ME.players = { [myId]: { id: myId, n: st.l('nk') || 'Путник', av: st.l('av') || '', isBot: false } };
+    ME.order = [myId];
+  }
+  meLocalStart();
 }
 
 function meStartGame(withBots) {
